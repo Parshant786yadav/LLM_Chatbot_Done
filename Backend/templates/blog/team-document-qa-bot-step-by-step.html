@@ -73,7 +73,7 @@
 
         <h2>Step 1 — Upload the team’s PDFs</h2>
         <ol class="blog-article-ol">
-            <li>Go to <a href="/">documind.parshantyadav.com</a> and sign in.</li>
+            <li>Go to <a href="/">documind.parshant.site</a> and sign in.</li>
             <li>Use <strong>Global Documents</strong> for org-wide PDFs (HR policy, holiday schedule, code of conduct).</li>
             <li>If you want the bot scoped to <em>one</em> conversation, create a chat first and upload PDFs <em>inside</em> that chat.</li>
         </ol>
@@ -86,7 +86,7 @@
         </ol>
 
         <h2>Step 3 — Verify with curl</h2>
-        <pre class="how-snippet">curl -sS -X POST "https://documind.parshantyadav.com/api/v1/chat" \
+        <pre class="how-snippet">curl -sS -X POST "https://documind.parshant.site/api/v1/chat" \
   -H "Authorization: Bearer YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"message":"Summarize the leave policy in one paragraph.","history":[]}'</pre>
@@ -101,7 +101,7 @@ app.use(express.urlencoded({ extended: true }));
 app.post("/api/slack-webhook", async (req, res) =&gt; {
     const question = (req.body.text || "").trim();
     if (!question) return res.json({ text: "Ask me something about our docs." });
-    const r = await fetch("https://documind.parshantyadav.com/api/v1/chat", {
+    const r = await fetch("https://documind.parshant.site/api/v1/chat", {
         method: "POST",
         headers: {
             Authorization: "Bearer " + process.env.DOCUMIND_KEY,
@@ -150,7 +150,7 @@ app.listen(process.env.PORT || 3000);</pre>
         </ul>
 
         <p class="blog-article-outro">
-            Build it: <a href="/">documind.parshantyadav.com</a> ·
+            Build it: <a href="/">documind.parshant.site</a> ·
             More: <a href="/blog/voice-pdf-qa-rest-api">voice PDF Q&amp;A</a>,
             <a href="/blog">all guides</a>.
         </p>

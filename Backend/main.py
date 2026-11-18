@@ -223,7 +223,7 @@ app.mount("/static", StaticFiles(directory=_STATIC_DIR), name="static")
 templates = Jinja2Templates(directory=_TEMPLATES_DIR)
 
 
-DEFAULT_PUBLIC_SITE_URL = "https://documind.parshantyadav.com"
+DEFAULT_PUBLIC_SITE_URL = "https://documind.parshant.site"
 
 
 def _public_base_url(request: Request) -> str:
@@ -248,12 +248,12 @@ def _index_structured_data_json(base: str) -> str:
     og_image = f"{base}/static/bot-avtar.png?v=1"
     person = {
         "@type": "Person",
-        "@id": "https://parshantyadav.com/#person",
+        "@id": "https://parshant.site/#person",
         "name": "Parshant Yadav",
-        "url": "https://parshantyadav.com",
+        "url": "https://parshant.site",
         "sameAs": [
             "https://www.linkedin.com/in/parshant786",
-            "https://parshantyadav.com",
+            "https://parshant.site",
         ],
     }
     organization = {
@@ -271,7 +271,7 @@ def _index_structured_data_json(base: str) -> str:
         "image": og_image,
         "founder": person,
         "sameAs": [
-            "https://parshantyadav.com",
+            "https://parshant.site",
             "https://www.linkedin.com/in/parshant786",
         ],
     }
@@ -349,7 +349,7 @@ def _index_structured_data_json(base: str) -> str:
                     "name": "Who built DocuMind?",
                     "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "DocuMind is built by Parshant Yadav. Personal site: parshantyadav.com.",
+                        "text": "DocuMind is built by Parshant Yadav. Personal site: parshant.site.",
                     },
                 },
                 {
@@ -569,10 +569,10 @@ def _blog_index_structured_data_json(base: str) -> str:
             "publisher": {
                 "@type": "Person",
                 "name": "Parshant Yadav",
-                "url": "https://parshantyadav.com",
+                "url": "https://parshant.site",
                 "sameAs": [
                     "https://www.linkedin.com/in/parshant786",
-                    "https://parshantyadav.com",
+                    "https://parshant.site",
                 ],
             },
             "blogPost": posts,
@@ -606,10 +606,10 @@ def _blog_post_structured_data_json(
             "author": {
                 "@type": "Person",
                 "name": "Parshant Yadav",
-                "url": "https://parshantyadav.com",
+                "url": "https://parshant.site",
                 "sameAs": [
                     "https://www.linkedin.com/in/parshant786",
-                    "https://parshantyadav.com",
+                    "https://parshant.site",
                 ],
             },
             "publisher": {
@@ -684,7 +684,7 @@ def llms_txt(request: Request):
 
 ## Key facts
 - Brand: DocuMind (alternates: Documind, DocuMind AI, Documind AI)
-- Author: Parshant Yadav (https://parshantyadav.com)
+- Author: Parshant Yadav (https://parshant.site)
 - Site: {base}
 - Pricing: free
 - Modes: personal workspace, company knowledge base
@@ -1344,7 +1344,7 @@ def _resolve_contact_form_from_email() -> str:
     if full:
         return full
     name = (os.getenv("CONTACT_RESEND_FROM_NAME") or "DocuMind").strip() or "DocuMind"
-    addr = (os.getenv("CONTACT_RESEND_FROM_ADDRESS") or "noreply@parshantyadav.com").strip()
+    addr = (os.getenv("CONTACT_RESEND_FROM_ADDRESS") or "noreply@parshant.site").strip()
     return f"{name} <{addr}>"
 
 
@@ -1539,14 +1539,17 @@ def _call_groq_with_system(
 
 
 # Primary and fallback models (Groq-hosted LLaMA / Mixtral)
-CHAT_MODEL_PRIMARY = "llama-3.3-70b-versatile"
+CHAT_MODEL_PRIMARY = os.getenv("GROQ_CHAT_MODEL") or "llama-3.1-8b-instant"
 CHAT_MODEL_FALLBACK = "llama-3.1-8b-instant"
 
 
 def _stream_groq_completion_chunks(groq_client: Groq, messages: list[dict]) -> Iterator[str]:
-    """Stream assistant text deltas from Groq; tries primary model then fallback on quota."""
+    """Stream assistant text deltas from Groq; tries primary model then fallback on quota or model errors."""
     last_error: Optional[Exception] = None
-    for model in (CHAT_MODEL_PRIMARY, CHAT_MODEL_FALLBACK):
+    models_to_try = [CHAT_MODEL_PRIMARY]
+    if CHAT_MODEL_FALLBACK not in models_to_try:
+        models_to_try.append(CHAT_MODEL_FALLBACK)
+    for model in models_to_try:
         try:
             stream = groq_client.chat.completions.create(
                 model=model,
@@ -1562,7 +1565,8 @@ def _stream_groq_completion_chunks(groq_client: Groq, messages: list[dict]) -> I
             return
         except Exception as e:
             last_error = e
-            if _is_quota_error(e):
+            err_msg = str(e).lower()
+            if _is_quota_error(e) or "404" in err_msg or "model_not_found" in err_msg or "does not exist" in err_msg or "invalid_request_error" in err_msg:
                 continue
             raise
     if last_error and _is_quota_error(last_error):
@@ -1908,13 +1912,17 @@ def _docmind_reply_from_rag(
 
     reply = None
     last_error = None
-    for model in (CHAT_MODEL_PRIMARY, CHAT_MODEL_FALLBACK):
+    models_to_try = [CHAT_MODEL_PRIMARY]
+    if CHAT_MODEL_FALLBACK not in models_to_try:
+        models_to_try.append(CHAT_MODEL_FALLBACK)
+    for model in models_to_try:
         try:
             reply = _call_groq_with_system(client, model, system_instruction, history_messages, final_prompt)
             break
         except Exception as e:
             last_error = e
-            if _is_quota_error(e):
+            err_msg = str(e).lower()
+            if _is_quota_error(e) or "404" in err_msg or "model_not_found" in err_msg or "does not exist" in err_msg or "invalid_request_error" in err_msg:
                 continue
             raise
 
