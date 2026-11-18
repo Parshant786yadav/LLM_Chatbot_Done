@@ -125,7 +125,7 @@ def _delete_from_storage(storage_path: str) -> None:
     except Exception:
         pass
 
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+GROQ_API_KEY = (os.getenv("GROQ_API_KEY") or "").strip().strip('"').strip("'")
 client = Groq(api_key=GROQ_API_KEY) if GROQ_API_KEY else None
 
 
@@ -630,6 +630,29 @@ def _blog_post_structured_data_json(
         },
     ]
     return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+
+
+@app.get("/api/test-groq")
+def test_groq():
+    """Diagnose Groq API connectivity and list available models for this API key."""
+    if not GROQ_API_KEY or not client:
+        return {"ok": False, "error": "GROQ_API_KEY is not set in environment."}
+    try:
+        remote_models = client.models.list()
+        all_ids = [m.id for m in getattr(remote_models, "data", [])]
+        candidates = _get_groq_candidate_models(client)
+        return {
+            "ok": True,
+            "api_key_prefix": GROQ_API_KEY[:8] + "...",
+            "all_available_models_for_key": all_ids,
+            "chosen_candidate_models": candidates,
+        }
+    except Exception as e:
+        return {
+            "ok": False,
+            "api_key_prefix": GROQ_API_KEY[:8] + "..." if len(GROQ_API_KEY) > 8 else "too_short",
+            "error": str(e),
+        }
 
 
 @app.get("/robots.txt", response_class=Response)
@@ -1538,17 +1561,64 @@ def _call_groq_with_system(
     return "No reply"
 
 
-# Primary and fallback models (Groq-hosted LLaMA / Mixtral)
-CHAT_MODEL_PRIMARY = os.getenv("GROQ_CHAT_MODEL") or "llama-3.1-8b-instant"
-CHAT_MODEL_FALLBACK = "llama-3.1-8b-instant"
+# Primary and fallback models (Groq-hosted OpenAI OSS / Qwen / LLaMA)
+DEFAULT_CHAT_MODELS = [
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
+    "qwen/qwen3.8-27b",
+    "llama-3.1-8b-instant",
+    "llama-3.3-70b-versatile",
+]
+
+_cached_active_models: list[str] = []
+_last_models_fetch_time: float = 0.0
+
+
+def _get_groq_candidate_models(groq_client: Optional[Groq] = None) -> list[str]:
+    """
+    Returns an ordered list of candidate models to try.
+    1. Checks user's env var GROQ_CHAT_MODEL first if provided.
+    2. Dynamically queries groq_client.models.list() to find live models supported by this API key.
+    3. Falls back to DEFAULT_CHAT_MODELS.
+    """
+    global _cached_active_models, _last_models_fetch_time
+    now = time.time()
+    if _cached_active_models and (now - _last_models_fetch_time < 600):
+        return _cached_active_models
+
+    candidates: list[str] = []
+    env_model = (os.getenv("GROQ_CHAT_MODEL") or "").strip()
+    if env_model:
+        candidates.append(env_model)
+
+    if groq_client:
+        try:
+            remote_models = groq_client.models.list()
+            remote_ids = {m.id for m in getattr(remote_models, "data", [])}
+            print(f"[Groq] Active models available for this API key: {remote_ids}", flush=True)
+            for m in DEFAULT_CHAT_MODELS:
+                if m in remote_ids and m not in candidates:
+                    candidates.append(m)
+            for m in sorted(remote_ids):
+                if not any(skip in m for skip in ("guard", "whisper", "embed", "safeguard", "bge")):
+                    if m not in candidates:
+                        candidates.append(m)
+        except Exception as e:
+            print(f"[Groq] Note: could not fetch remote model list ({e}), using default candidates.", flush=True)
+
+    for m in DEFAULT_CHAT_MODELS:
+        if m not in candidates:
+            candidates.append(m)
+
+    _cached_active_models = candidates
+    _last_models_fetch_time = now
+    return candidates
 
 
 def _stream_groq_completion_chunks(groq_client: Groq, messages: list[dict]) -> Iterator[str]:
-    """Stream assistant text deltas from Groq; tries primary model then fallback on quota or model errors."""
+    """Stream assistant text deltas from Groq; tries candidate models sequentially on quota or model errors."""
     last_error: Optional[Exception] = None
-    models_to_try = [CHAT_MODEL_PRIMARY]
-    if CHAT_MODEL_FALLBACK not in models_to_try:
-        models_to_try.append(CHAT_MODEL_FALLBACK)
+    models_to_try = _get_groq_candidate_models(groq_client)
     for model in models_to_try:
         try:
             stream = groq_client.chat.completions.create(
@@ -1566,7 +1636,7 @@ def _stream_groq_completion_chunks(groq_client: Groq, messages: list[dict]) -> I
         except Exception as e:
             last_error = e
             err_msg = str(e).lower()
-            if _is_quota_error(e) or "404" in err_msg or "model_not_found" in err_msg or "does not exist" in err_msg or "invalid_request_error" in err_msg:
+            if _is_quota_error(e) or "404" in err_msg or "model_not_found" in err_msg or "does not exist" in err_msg or "invalid_request_error" in err_msg or "decommissioned" in err_msg:
                 continue
             raise
     if last_error and _is_quota_error(last_error):
@@ -1912,9 +1982,7 @@ def _docmind_reply_from_rag(
 
     reply = None
     last_error = None
-    models_to_try = [CHAT_MODEL_PRIMARY]
-    if CHAT_MODEL_FALLBACK not in models_to_try:
-        models_to_try.append(CHAT_MODEL_FALLBACK)
+    models_to_try = _get_groq_candidate_models(client)
     for model in models_to_try:
         try:
             reply = _call_groq_with_system(client, model, system_instruction, history_messages, final_prompt)
@@ -1922,7 +1990,7 @@ def _docmind_reply_from_rag(
         except Exception as e:
             last_error = e
             err_msg = str(e).lower()
-            if _is_quota_error(e) or "404" in err_msg or "model_not_found" in err_msg or "does not exist" in err_msg or "invalid_request_error" in err_msg:
+            if _is_quota_error(e) or "404" in err_msg or "model_not_found" in err_msg or "does not exist" in err_msg or "invalid_request_error" in err_msg or "decommissioned" in err_msg:
                 continue
             raise
 
