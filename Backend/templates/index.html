@@ -2,10 +2,10 @@
 <html lang="en" itemscope itemtype="https://schema.org/SoftwareApplication">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0f172a">
-    <meta name="description" content="DocuMind AI — free AI PDF chat and AI document assistant by Parshant Yadav. Upload PDFs, ask questions in natural language, get instant answers from your files using RAG. Chat with PDF for study, work and team knowledge.">
-    <meta name="keywords" content="DocuMind, Documind, DocuMind AI, Documind AI, documind ai pdf chat, AI PDF chat, chat with PDF, AI document assistant, document chat AI, RAG, document Q&amp;A, PDF AI, ask PDF questions, Parshant Yadav, parshantyadav DocuMind">
+    <meta name="description" content="DocuMind — free AI document analyser (document analyzer), AI analyser, and AI PDF chat assistant by Parshant Yadav. Upload PDFs, reports, or contracts and get instant answers grounded in your files using RAG.">
+    <meta name="keywords" content="DocuMind, Documind, DocuMind AI, AI document, AI document analyser, AI document analyzer, document analyser, AI analyser, AI analyzer, AI PDF chat, chat with PDF, AI document assistant, RAG, document Q&amp;A, Parshant Yadav">
     <meta name="author" content="Parshant Yadav">
     <meta name="application-name" content="DocuMind">
     <meta name="apple-mobile-web-app-title" content="DocuMind">
@@ -24,28 +24,28 @@
     <link rel="alternate" hreflang="en" href="{{ canonical_url }}">
     <link rel="manifest" href="/static/site.webmanifest" crossorigin="use-credentials" onerror="this.remove()">
 
-    <meta property="og:title" content="DocuMind AI — Chat with your PDFs (AI document assistant)">
-    <meta property="og:description" content="DocuMind is a free AI PDF chat. Upload PDFs and ask anything — DocuMind answers from your files using RAG. Personal workspace + company mode + REST API.">
+    <meta property="og:title" content="DocuMind — AI Document Analyser &amp; Free AI PDF Chat">
+    <meta property="og:description" content="DocuMind is a free AI document analyser and AI PDF chat assistant. Upload PDFs and ask anything — answers grounded in your files using RAG.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="{{ canonical_url }}">
     <meta property="og:site_name" content="DocuMind">
     <meta property="og:locale" content="en_US">
     <meta property="og:image" content="{{ public_base_url }}/static/bot-avtar.png?v=1">
-    <meta property="og:image:alt" content="DocuMind — AI document chat">
+    <meta property="og:image:alt" content="DocuMind — AI Document Analyser &amp; PDF Chat">
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="DocuMind AI — Chat with your PDFs">
-    <meta name="twitter:description" content="DocuMind is a free AI PDF chat & AI document assistant. Upload PDFs and ask anything — answers grounded in your files (RAG).">
+    <meta name="twitter:title" content="DocuMind — AI Document Analyser &amp; PDF Chat">
+    <meta name="twitter:description" content="Free AI document analyser (document analyzer) and PDF assistant. Upload PDFs and get grounded answers using RAG.">
     <meta name="twitter:image" content="{{ public_base_url }}/static/bot-avtar.png?v=1">
-    <meta name="twitter:image:alt" content="DocuMind — AI document chat">
+    <meta name="twitter:image:alt" content="DocuMind — AI Document Analyser">
 
     <script type="application/ld+json">{{ structured_data_json | safe }}</script>
-    <title>DocuMind AI — Chat with your PDFs · AI Document Assistant</title>
+    <title>DocuMind — AI Document Analyser &amp; Free AI PDF Chat Assistant</title>
     <link rel="icon" type="image/png" href="/static/favicon.png?v=4" sizes="32x32">
     <link rel="apple-touch-icon" href="/static/favicon.png?v=4">
-    <link rel="stylesheet" href="/static/style.css?v=10">
+    <link rel="stylesheet" href="/static/style.css?v=14">
 </head>
 <body>
 
@@ -59,21 +59,22 @@
         <meta itemprop="applicationCategory" content="BusinessApplication">
         <meta itemprop="operatingSystem" content="Any">
     </span>
-    <h1 class="seo-landing-title" itemprop="headline">
-        <span itemprop="name">DocuMind AI</span> — Chat with your PDFs &amp; documents
-    </h1>
+    <p class="seo-landing-title" itemprop="headline">
+        <span itemprop="name">DocuMind AI</span> — AI Document Analyser &amp; PDF Chat
+    </p>
     <p class="seo-landing-tagline" itemprop="description">
         <strong>DocuMind</strong> (also written as <strong>Documind</strong> or <strong>DocuMind AI</strong>) is a
-        free <strong>AI PDF chat</strong> and <strong>AI document assistant</strong> by
+        free <strong>AI document analyser</strong> (<strong>document analyzer</strong>), <strong>AI analyser</strong>, and <strong>AI PDF chat</strong> assistant by
         <a href="https://parshant.site" rel="author">Parshant Yadav</a>.
         Upload PDFs, ask questions in natural language, and get answers grounded in your files using
         retrieval-augmented generation (RAG) — not the open internet.
     </p>
     <p class="seo-landing-links">
         <a href="/how-it-works">How it works</a> ·
+        <a href="/api-keys">API &amp; Integration</a> ·
         <a href="/blog">Blog &amp; guides</a> ·
+        <a href="/blog/ai-document-analyser-free">AI Document Analyser Guide</a> ·
         <a href="/blog/what-is-ai-pdf-chat">What is AI PDF chat?</a> ·
-        <a href="/blog/documind-api-voice-mode">DocuMind API voice mode</a> ·
         <a href="/contact">Contact</a>
     </p>
 </header>
@@ -92,6 +93,13 @@
                 <span class="sidebar-brand-name">DocuMind</span>
                 <span class="sidebar-brand-badge">AI</span>
             </a>
+            <button type="button" id="desktopSidebarCollapseBtn" class="sidebar-collapse-btn" onclick="toggleSidebar()" aria-label="Toggle sidebar (Ctrl+Shift+S)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    <line x1="9" y1="3" x2="9" y2="21"/>
+                </svg>
+                <span class="sidebar-shortcut-tooltip" role="tooltip">Toggle sidebar <kbd>Ctrl+Shift+S</kbd></span>
+            </button>
         </div>
 
         <!-- PROFILE SECTION -->
@@ -203,13 +211,12 @@
         <div id="chatContainer" class="chat-container">
             <div class="chat-container-inner">
                 <div class="chat-header" id="chatHeader">
-                    <button type="button" class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" aria-label="Open menu">
-                        <span class="sidebar-toggle-icon">
-                            <span class="sidebar-toggle-line"></span>
-                            <span class="sidebar-toggle-line"></span>
-                            <span class="sidebar-toggle-line sidebar-toggle-line--third"></span>
-                            <span class="sidebar-toggle-dot"></span>
-                        </span>
+                    <button type="button" class="sidebar-toggle sidebar-toggle--panel" id="sidebarToggle" onclick="toggleSidebar()" aria-label="Toggle sidebar (Ctrl+Shift+S)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect x="3" y="3" width="18" height="18" rx="3"/>
+                            <line x1="9" y1="3" x2="9" y2="21"/>
+                        </svg>
+                        <span class="sidebar-shortcut-tooltip sidebar-shortcut-tooltip--right" role="tooltip">Toggle sidebar <kbd>Ctrl+Shift+S</kbd></span>
                     </button>
                     <div class="chat-header-brand">
                         <img src="/static/bot-avtar.png?v=1" alt="DocuMind" class="chat-header-logo" width="32" height="32">
@@ -246,8 +253,8 @@
                     <div class="start-hero-badge">
                         <img src="/static/bot-avtar.png?v=1" alt="DocuMind" class="start-hero-logo" width="48" height="48">
                     </div>
-                    <h1 class="start-branding-title">Ask anything about your documents</h1>
-                    <p class="start-branding-tagline">Upload PDFs in Global Documents or attach them to this chat — answers stay grounded in your files.</p>
+                    <h1 class="start-branding-title">DocuMind — AI Document Analyser</h1>
+                    <p class="start-branding-tagline">Upload PDFs in Global Documents or attach them to this chat — analyze documents and get grounded answers using RAG.</p>
                     <div class="start-suggestions" aria-label="Example prompts">
                         <button type="button" class="start-chip" onclick="useQuickPrompt(this)">Summarize my uploaded PDF</button>
                         <button type="button" class="start-chip" onclick="useQuickPrompt(this)">Extract the key points</button>
@@ -487,6 +494,6 @@
     </div>
 </div>
 
-<script src="/static/script.js?v=11"></script>
+<script src="/static/script.js?v=15"></script>
 </body>
 </html>

@@ -125,7 +125,7 @@ def update_messages_display_id_batch(chat_id: int, display_id: str) -> None:
 
 def get_chats_by_user_id(user_id: int) -> list:
     r = get_supabase().table("chats").select("id, name, user_id, display_id").eq("user_id", user_id).order("id", desc=False).execute()
-    return r.data or []
+    return [c for c in (r.data or []) if not str(c.get("name") or "").startswith("__hidden__:")]
 
 
 def get_next_short_chat_name(user_id: int) -> str:
@@ -147,6 +147,17 @@ def get_next_short_chat_name(user_id: int) -> str:
 
 def update_chat_name(user_id: int, old_name: str, new_name: str) -> None:
     get_supabase().table("chats").update({"name": new_name}).eq("user_id", user_id).eq("name", old_name).execute()
+
+
+def hide_chat_for_user(user_id: int, chat_name: str) -> bool:
+    """Soft-hide a chat from the user's account without ever deleting it or its messages from the DB."""
+    import time
+    chat = get_chat_by_user_and_name(user_id, chat_name)
+    if not chat:
+        return False
+    hidden_name = f"__hidden__:{int(time.time())}:{chat_name}"
+    get_supabase().table("chats").update({"name": hidden_name}).eq("id", chat["id"]).eq("user_id", user_id).execute()
+    return True
 
 
 def update_chat_ownership(chat_id: int, user_id: int, display_id: str) -> None:

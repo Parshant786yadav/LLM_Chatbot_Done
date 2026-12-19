@@ -198,6 +198,113 @@ select,
     border: 1px solid rgba(129, 140, 248, 0.3);
 }
 
+/* Professional sidebar toggle button + Ctrl+Shift+S tooltip */
+.sidebar-collapse-btn,
+.sidebar-toggle--panel {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #94a3b8;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.16s ease, color 0.16s ease;
+}
+
+.sidebar-collapse-btn:hover,
+.sidebar-collapse-btn:focus-visible {
+    background: rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+    outline: none;
+}
+
+.sidebar-shortcut-tooltip {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: #0b0f19;
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-3px);
+    transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+    pointer-events: none;
+    z-index: 1500;
+}
+
+.sidebar-shortcut-tooltip--right {
+    right: auto;
+    left: 0;
+}
+
+.sidebar-shortcut-tooltip kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.14);
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.sidebar-collapse-btn:hover .sidebar-shortcut-tooltip,
+.sidebar-collapse-btn:focus-visible .sidebar-shortcut-tooltip,
+.sidebar-toggle--panel:hover .sidebar-shortcut-tooltip,
+.sidebar-toggle--panel:focus-visible .sidebar-shortcut-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+@media (min-width: 769px) {
+    .sidebar {
+        transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                    min-width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                    padding 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+                    opacity 0.18s ease;
+    }
+
+    .layout.sidebar-collapsed .sidebar {
+        width: 0;
+        min-width: 0;
+        padding-left: 0;
+        padding-right: 0;
+        border-right: none;
+        opacity: 0;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .layout.sidebar-collapsed .chat-header .sidebar-toggle--panel {
+        display: inline-flex;
+        color: #475569;
+        margin-right: 6px;
+    }
+
+    .layout.sidebar-collapsed .chat-header .sidebar-toggle--panel:hover,
+    .layout.sidebar-collapsed .chat-header .sidebar-toggle--panel:focus-visible {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+}
+
 .sidebar-new-chat-btn {
     display: flex;
     align-items: center;
@@ -332,7 +439,12 @@ select,
 }
 
 .chat-list-item--enter {
-    animation: chatListItemIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: chatListItemIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.chat-list-item.chat-list-item--menu-open {
+    position: relative;
+    z-index: 200;
 }
 
 @keyframes chatListItemIn {
@@ -456,13 +568,13 @@ select,
     position: absolute;
     top: calc(100% + 4px);
     right: 0;
-    min-width: 110px;
+    min-width: 116px;
     padding: 4px;
-    background: #1e293b;
-    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: #0f172a;
+    border: 1px solid rgba(148, 163, 184, 0.28);
     border-radius: 10px;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-    z-index: 50;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    z-index: 210;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
@@ -477,7 +589,8 @@ select,
     transform: translateY(0);
 }
 
-.chat-menu-rename {
+.chat-menu-rename,
+.chat-menu-delete {
     display: block;
     width: 100%;
     padding: 7px 10px;
@@ -489,11 +602,20 @@ select,
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: background 0.15s ease;
+    transition: background 0.15s ease, color 0.15s ease;
 }
 
 .chat-menu-rename:hover {
     background: rgba(255, 255, 255, 0.1);
+}
+
+.chat-menu-delete {
+    color: #fca5a5;
+}
+
+.chat-menu-delete:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fecaca;
 }
 
 .chat-name-edit {
@@ -517,15 +639,15 @@ select,
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 7px;
     width: 100%;
     box-sizing: border-box;
-    padding: 9px 12px;
-    border-radius: 10px;
+    padding: 7px 10px;
+    border-radius: 8px;
     border: 1px dashed rgba(148, 163, 184, 0.35);
     background: rgba(255, 255, 255, 0.04);
     color: #e2e8f0;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
     transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
@@ -620,7 +742,7 @@ select,
 
 /* Documents uploaded N - single toggle, expand to show list */
 .documents-block {
-    margin-top: 10px;
+    margin-top: 6px;
 }
 
 .company-doc-hint {
@@ -654,10 +776,11 @@ select,
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    margin-top: 6px;
-    padding: 8px 11px;
+    box-sizing: border-box;
+    margin-top: 5px;
+    padding: 6px 10px;
     text-align: left;
-    font-size: 12.5px;
+    font-size: 12px;
     font-weight: 500;
     font-family: inherit;
     color: #cbd5e1;
@@ -810,10 +933,17 @@ select,
     margin: 0 8px 0 0;
     border: none;
     background: transparent;
+    color: #334155;
     cursor: pointer;
     border-radius: 8px;
     flex-shrink: 0;
     transition: background 0.2s ease, transform 0.12s ease;
+}
+
+@media (max-width: 768px) {
+    .sidebar-collapse-btn {
+        display: none;
+    }
 }
 
 .sidebar-toggle:hover {
@@ -3011,20 +3141,21 @@ select,
     font-family: monospace;
 }
 
-/* ---------- ADMIN DATABASE VIEW ---------- */
+/* ---------- ADMIN DATABASE VIEW & DEVELOPER BUTTON ---------- */
 .admin-db-btn {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     width: 100%;
-    padding: 9px 12px;
+    box-sizing: border-box;
+    padding: 7px 10px;
     margin-bottom: 4px;
     background: rgba(255, 255, 255, 0.06);
     color: #e2e8f0;
     border: 1px solid rgba(148, 163, 184, 0.18);
-    border-radius: 9px;
-    font-size: 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
     font-weight: 500;
     font-family: inherit;
     cursor: pointer;

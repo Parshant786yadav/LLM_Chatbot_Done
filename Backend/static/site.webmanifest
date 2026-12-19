@@ -1,0 +1,21 @@
+{
+  "name": "DocuMind — AI Document Analyser & PDF Assistant",
+  "short_name": "DocuMind",
+  "description": "Free AI document analyser and PDF chat assistant powered by retrieval-augmented generation (RAG).",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/static/favicon.png?v=4",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/bot-avtar.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

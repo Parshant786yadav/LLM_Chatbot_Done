@@ -227,11 +227,21 @@ function closeProfileDropdown() {
     if (trigger) trigger.setAttribute("aria-expanded", "false");
 }
 
-/* ---------------- MOBILE SIDEBAR ---------------- */
+/* ---------------- SIDEBAR TOGGLE (DESKTOP + MOBILE) ---------------- */
+
+var SIDEBAR_COLLAPSED_LS = "documind_sidebar_collapsed";
 
 function toggleSidebar() {
     var layout = document.getElementById("layout");
-    if (layout) layout.classList.toggle("sidebar-open");
+    if (!layout) return;
+    if (window.innerWidth <= 768) {
+        layout.classList.toggle("sidebar-open");
+        return;
+    }
+    var collapsed = layout.classList.toggle("sidebar-collapsed");
+    try {
+        localStorage.setItem(SIDEBAR_COLLAPSED_LS, collapsed ? "1" : "0");
+    } catch (e) {}
 }
 
 function closeSidebar() {
@@ -239,9 +249,23 @@ function closeSidebar() {
     if (layout) layout.classList.remove("sidebar-open");
 }
 
-(function setupSidebarOverlay() {
+(function setupSidebarOverlayAndShortcut() {
     var overlay = document.getElementById("sidebarOverlay");
     if (overlay) overlay.addEventListener("click", closeSidebar);
+
+    try {
+        if (window.innerWidth > 768 && localStorage.getItem(SIDEBAR_COLLAPSED_LS) === "1") {
+            var layout = document.getElementById("layout");
+            if (layout) layout.classList.add("sidebar-collapsed");
+        }
+    } catch (e) {}
+
+    document.addEventListener("keydown", function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && String(e.key || "").toLowerCase() === "s") {
+            e.preventDefault();
+            toggleSidebar();
+        }
+    });
 })();
 
 /* ================= PROFILE (display name + photo, server-backed) ================= */
@@ -1398,27 +1422,26 @@ async function createChat() {
         return;
     }
 
-    // ChatGPT-style: if an unused empty chat already exists, reuse it instead of creating another.
-    var reusable = _emptyChats.first();
-    if (reusable && chats.indexOf(reusable) !== -1) {
-        if (currentChat === reusable) {
-            closeSidebar();
-            return;
-        }
-        await selectChat(reusable, { knownEmpty: true });
-        return;
-    }
+    // Do not create or count a chat in DB/sidebar until the user sends their 1st prompt.
+    closeSidebar();
+    closeDatabaseView();
+    closeChatDocsUploadPopover();
+    currentChat = null;
+    try { localStorage.removeItem("currentChat"); } catch (e) {}
 
-    showTopProgress();
-    var chatName = await createNewChatAndReturnName();
-    if (!chatName) {
-        hideTopProgress();
-        toast("Could not create chat. Is the backend running?", "error");
-        return;
-    }
-    _emptyChats.add(chatName);
-    renderChats({ animate: false });
-    await selectChat(chatName, { knownEmpty: true });
+    var chatArea = document.getElementById("chatArea");
+    if (chatArea) chatArea.innerHTML = "";
+    var titleEl = document.getElementById("chatTitle");
+    if (titleEl) titleEl.innerText = "New Chat";
+    var cc = document.getElementById("chatContainer");
+    if (cc) cc.classList.remove("has-messages");
+
+    updateActiveChatSelection();
+    renderChatDocs();
+    updateApiKeysSectionVisibility();
+
+    var msgInput = document.getElementById("messageInput");
+    if (msgInput) msgInput.focus();
 }
 
 function updateActiveChatSelection() {
@@ -1493,6 +1516,14 @@ function renderChats(opts) {
         renameBtn.textContent = "Rename";
         renameBtn.setAttribute("role", "menuitem");
         dropdown.appendChild(renameBtn);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "chat-menu-delete";
+        deleteBtn.textContent = "Delete";
+        deleteBtn.setAttribute("role", "menuitem");
+        dropdown.appendChild(deleteBtn);
+
         actions.appendChild(menuBtn);
         actions.appendChild(dropdown);
 
@@ -1507,13 +1538,22 @@ function renderChats(opts) {
         };
         menuBtn.onclick = function (e) {
             e.stopPropagation();
+            var wasOpen = dropdown.classList.contains("open");
             closeAllChatMenus();
-            dropdown.classList.toggle("open");
+            if (!wasOpen) {
+                dropdown.classList.add("open");
+                li.classList.add("chat-list-item--menu-open");
+            }
         };
         renameBtn.onclick = function (e) {
             e.stopPropagation();
-            dropdown.classList.remove("open");
+            closeAllChatMenus();
             startRenameChat(li, chat, nameSpan);
+        };
+        deleteBtn.onclick = function (e) {
+            e.stopPropagation();
+            closeAllChatMenus();
+            deleteChatFromAccount(chat);
         };
 
         chatList.appendChild(li);
@@ -1522,6 +1562,7 @@ function renderChats(opts) {
 
 function closeAllChatMenus() {
     document.querySelectorAll(".chat-menu-dropdown.open").forEach(function (el) { el.classList.remove("open"); });
+    document.querySelectorAll(".chat-list-item--menu-open").forEach(function (el) { el.classList.remove("chat-list-item--menu-open"); });
 }
 
 function startRenameChat(li, oldName, nameSpan) {
@@ -1563,6 +1604,109 @@ function startRenameChat(li, oldName, nameSpan) {
     input.addEventListener("keydown", onKey);
 }
 
+function applyLocalChatRename(oldName, newName) {
+    const idx = chats.indexOf(oldName);
+    if (idx !== -1) chats[idx] = newName;
+    if (currentChat === oldName) {
+        currentChat = newName;
+        try { localStorage.setItem("currentChat", newName); } catch (e) {}
+        var titleEl = document.getElementById("chatTitle");
+        if (titleEl) titleEl.innerText = newName;
+    }
+    if (chatDocuments[oldName] !== undefined) {
+        chatDocuments[newName] = chatDocuments[oldName];
+        delete chatDocuments[oldName];
+    }
+    if (chatIdByName[oldName] !== undefined) {
+        chatIdByName[newName] = chatIdByName[oldName];
+        delete chatIdByName[oldName];
+    }
+    renderChats({ animate: false });
+    _persistCurrentWorkspaceCache();
+}
+
+function isGenericChatName(name) {
+    var n = String(name || "").trim();
+    if (!n) return false;
+    return /^(new chat\s*\d*|chat\s*\d+|default|guest-.*)$/i.test(n);
+}
+
+async function autoTitleChatIfNeeded(chatName, promptText) {
+    if (!userEmail || !chatName || !promptText) return;
+    if (!isGenericChatName(chatName)) return;
+    try {
+        var res = await fetch(API_BASE + "/chats/auto-title", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: userEmail,
+                old_name: chatName,
+                prompt: promptText
+            })
+        });
+        var data = await res.json().catch(function () { return {}; });
+        if (res.ok && data.ok && data.new_name && data.new_name !== chatName) {
+            applyLocalChatRename(chatName, data.new_name);
+        }
+    } catch (err) {
+        console.warn("autoTitleChatIfNeeded:", err);
+    }
+}
+
+async function deleteChatFromAccount(chatName) {
+    if (!chatName) return;
+    var displayLabel = (String(chatName).indexOf("guest-") === 0) ? "Guest chat" : chatName;
+    var ok = await confirmDialog('Delete "' + displayLabel + '"? It will be removed from your chat list.', {
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        danger: true
+    });
+    if (!ok) return;
+
+    if (userEmail && String(chatName).indexOf("guest-") !== 0) {
+        try {
+            var res = await fetch(API_BASE + "/chats/delete", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: userEmail, name: chatName })
+            });
+            if (!res.ok && res.status !== 404) {
+                var data = await res.json().catch(function () { return {}; });
+                toast(data.detail || "Could not delete chat.", "error");
+                return;
+            }
+        } catch (err) {
+            console.error("Delete chat error:", err);
+            toast("Could not delete chat. Check your connection.", "error");
+            return;
+        }
+    }
+
+    chats = chats.filter(function (c) { return c !== chatName; });
+    delete chatDocuments[chatName];
+    delete chatIdByName[chatName];
+    _emptyChats.remove(chatName);
+    renderChats({ animate: false });
+    _persistCurrentWorkspaceCache();
+
+    if (currentChat === chatName) {
+        if (chats.length > 0) {
+            selectChat(chats[0]);
+        } else {
+            currentChat = null;
+            try { localStorage.removeItem("currentChat"); } catch (e) {}
+            var chatArea = document.getElementById("chatArea");
+            if (chatArea) chatArea.innerHTML = "";
+            var titleEl = document.getElementById("chatTitle");
+            if (titleEl) titleEl.innerText = "DocuMind";
+            var cc = document.getElementById("chatContainer");
+            if (cc) cc.classList.remove("has-messages");
+            updateApiKeysSectionVisibility();
+        }
+    }
+    toast("Chat deleted.", "success");
+}
+
 async function renameChatOnServer(oldName, newName) {
     if (!userEmail) return;
     try {
@@ -1573,22 +1717,7 @@ async function renameChatOnServer(oldName, newName) {
         });
         const data = await res.json();
         if (res.ok && data.ok) {
-            const idx = chats.indexOf(oldName);
-            if (idx !== -1) chats[idx] = newName;
-            if (currentChat === oldName) {
-                currentChat = newName;
-                document.getElementById("chatTitle").innerText = newName;
-            }
-            if (chatDocuments[oldName] !== undefined) {
-                chatDocuments[newName] = chatDocuments[oldName];
-                delete chatDocuments[oldName];
-            }
-            if (chatIdByName[oldName] !== undefined) {
-                chatIdByName[newName] = chatIdByName[oldName];
-                delete chatIdByName[oldName];
-            }
-            renderChats({ animate: false });
-            _persistCurrentWorkspaceCache();
+            applyLocalChatRename(oldName, newName);
             closeChatApiKeyPopover();
             closeChatDocsUploadPopover();
         } else {
@@ -2026,8 +2155,18 @@ async function uploadChatDoc() {
     }
     if (loginMode !== "personal") return;
     if (!currentChat) {
-        toast("Select a chat first.", "info");
-        return;
+        if (userEmail) {
+            var created = await createNewChatAndReturnName();
+            if (!created) {
+                toast("Could not create chat first.", "error");
+                return;
+            }
+            currentChat = created;
+            renderChats({ animate: false });
+        } else {
+            toast("Select a chat first.", "info");
+            return;
+        }
     }
     const fileInput = document.getElementById("chatUpload");
     const file = fileInput.files[0];
@@ -2386,6 +2525,25 @@ async function sendMessage() {
         }, 120000);
     }
 
+    if (userEmail && !currentChat) {
+        var draftName = "New Chat";
+        if (chats.indexOf(draftName) !== -1) {
+            var n = 2;
+            while (chats.indexOf("New Chat " + n) !== -1) n++;
+            draftName = "New Chat " + n;
+        }
+        currentChat = draftName;
+        chats.push(draftName);
+        chatDocuments[draftName] = chatDocuments[draftName] || [];
+        try { localStorage.setItem("currentChat", draftName); } catch (e) {}
+        var titleEl = document.getElementById("chatTitle");
+        if (titleEl) titleEl.innerText = draftName;
+        renderChats({ animate: false });
+        _persistCurrentWorkspaceCache();
+    }
+
+    var isFirstUserMsg = document.querySelectorAll("#chatArea .message.user").length === 0;
+    var chatAtSend = currentChat;
     if (currentChat) _emptyChats.remove(currentChat);
     addMessage(message, "user", { voice: isVoiceTurn });
     input.value = "";
@@ -2420,6 +2578,9 @@ async function sendMessage() {
         return consumeChatStreamResponse(res, { voice: isVoiceTurn });
     })
     .then(function (result) {
+        if (userEmail && isFirstUserMsg && isGenericChatName(chatAtSend)) {
+            autoTitleChatIfNeeded(chatAtSend, message);
+        }
         if (result && result.ok && !userEmail) {
             setGuestMessageCount(getGuestMessageCount() + 1);
         }

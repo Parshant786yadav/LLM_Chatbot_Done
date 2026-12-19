@@ -282,9 +282,9 @@ def _index_structured_data_json(base: str) -> str:
             "@type": "WebSite",
             "@id": f"{home}#website",
             "name": "DocuMind",
-            "alternateName": ["Documind", "Docu Mind", "DocuMind AI", "Documind AI", "documind", "documind ai"],
+            "alternateName": ["Documind", "Docu Mind", "DocuMind AI", "Documind AI", "DocuMind AI Document Analyser", "documind", "documind ai"],
             "url": home,
-            "description": "DocuMind — AI PDF chat and AI document assistant. Upload PDFs, ask questions, get answers from your files using retrieval-augmented generation (RAG).",
+            "description": "DocuMind — free AI document analyser (document analyzer), AI PDF chat, and AI document assistant. Upload PDFs, ask questions, get grounded answers using RAG.",
             "inLanguage": "en",
             "publisher": {"@id": f"{home}#organization"},
             "potentialAction": {
@@ -297,14 +297,14 @@ def _index_structured_data_json(base: str) -> str:
             "@type": "SoftwareApplication",
             "@id": f"{home}#app",
             "name": "DocuMind",
-            "alternateName": ["DocuMind AI", "Documind", "Documind AI"],
+            "alternateName": ["DocuMind AI", "DocuMind AI Document Analyser", "Documind", "Documind AI"],
             "url": home,
             "image": og_image,
             "operatingSystem": "Any",
             "applicationCategory": "BusinessApplication",
             "applicationSubCategory": "DocumentManagementApplication",
-            "description": "DocuMind is an AI PDF chat and AI document assistant. Upload PDFs, ask questions in natural language, and get instant answers grounded in your documents (RAG). Free to use.",
-            "keywords": "DocuMind, Documind, DocuMind AI, AI PDF chat, chat with PDF, AI document assistant, RAG, document Q&A, document chat AI",
+            "description": "DocuMind is a free AI document analyser (document analyzer), AI analyser, and AI PDF chat assistant. Upload PDFs, ask questions in natural language, and get instant answers grounded in your documents (RAG).",
+            "keywords": "DocuMind, Documind, DocuMind AI, AI document, AI document analyser, AI document analyzer, document analyser, AI analyser, AI analyzer, AI PDF chat, chat with PDF, AI document assistant, RAG, document Q&A",
             "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
             "author": person,
             "publisher": {"@id": f"{home}#organization"},
@@ -357,7 +357,15 @@ def _index_structured_data_json(base: str) -> str:
                     "name": "Can I integrate DocuMind into my own app?",
                     "acceptedAnswer": {
                         "@type": "Answer",
-                        "text": "Yes. Personal accounts can create API keys and call POST /api/v1/chat or /api/v1/chat/stream with Bearer authentication. There is also an optional voice flag for voice-style transcripts. See /how-it-works for full documentation.",
+                        "text": "Yes. Personal accounts can create API keys on /api-keys and call POST /api/v1/chat or /api/v1/chat/stream with Bearer authentication. There is also an optional voice flag for voice-style transcripts. See /how-it-works for full documentation.",
+                    },
+                },
+                {
+                    "@type": "Question",
+                    "name": "How does DocuMind work as an AI document analyser?",
+                    "acceptedAnswer": {
+                        "@type": "Answer",
+                        "text": "DocuMind extracts and indexes your PDF pages (including OCR for scanned documents), embeds the chunks, and retrieves the exact passages needed to answer your question accurately without hallucinating.",
                     },
                 },
             ],
@@ -451,11 +459,13 @@ class ContactFormRequest(BaseModel):
 _SITEMAP_CORE_ENTRIES: List[tuple[str, str, str]] = [
     ("", "1.0", "daily"),
     ("/how-it-works", "0.95", "weekly"),
+    ("/api-keys", "0.90", "weekly"),
     ("/contact", "0.88", "monthly"),
 ]
 
 _SITEMAP_BLOG_ENTRIES: List[tuple[str, str, str]] = [
     ("/blog", "0.9", "weekly"),
+    ("/blog/ai-document-analyser-free", "0.90", "weekly"),
     ("/blog/what-is-ai-pdf-chat", "0.85", "monthly"),
     ("/blog/tips-better-answers-from-pdfs", "0.85", "monthly"),
     ("/blog/company-knowledge-base-with-ai", "0.85", "monthly"),
@@ -491,6 +501,12 @@ def _build_urlset_xml(base: str, entries: List[tuple[str, str, str]]) -> str:
 def _blog_index_structured_data_json(base: str) -> str:
     blog = f"{base}/blog"
     posts = [
+        {
+            "@type": "BlogPosting",
+            "headline": "DocuMind AI Document Analyser — Analyze PDFs & Reports Free (2026)",
+            "url": f"{base}/blog/ai-document-analyser-free",
+            "description": "Free AI document analyser and PDF assistant powered by RAG. Analyze reports, policies, and textbooks accurately.",
+        },
         {
             "@type": "BlogPosting",
             "headline": "What is AI PDF chat? RAG in plain language",
@@ -665,6 +681,7 @@ def robots_txt(request: Request):
         "User-agent: *\n"
         "Allow: /\n"
         "Allow: /how-it-works\n"
+        "Allow: /api-keys\n"
         "Allow: /blog\n"
         "Allow: /blog/\n"
         "Allow: /contact\n"
@@ -703,10 +720,10 @@ def llms_txt(request: Request):
     base = _public_base_url(request)
     body = f"""# DocuMind
 
-> DocuMind (also written as Documind or DocuMind AI) is a free AI PDF chat and AI document assistant. It lets you upload PDFs and ask questions in natural language; answers come from your files using retrieval-augmented generation (RAG), not the open internet. Built by Parshant Yadav.
+> DocuMind (also written as Documind or DocuMind AI) is a free AI document analyser (document analyzer), AI PDF chat, and AI document assistant. It lets you upload PDFs and ask questions in natural language; answers come from your files using retrieval-augmented generation (RAG), not the open internet. Built by Parshant Yadav.
 
 ## Key facts
-- Brand: DocuMind (alternates: Documind, DocuMind AI, Documind AI)
+- Brand: DocuMind (alternates: Documind, DocuMind AI, Documind AI, DocuMind AI Document Analyser)
 - Author: Parshant Yadav (https://parshant.site)
 - Site: {base}
 - Pricing: free
@@ -717,10 +734,12 @@ def llms_txt(request: Request):
 ## Pages
 - Home: {base}/
 - How it works: {base}/how-it-works
+- API Keys & Integration: {base}/api-keys
 - Blog: {base}/blog
 - Contact: {base}/contact
 
 ## Blog posts
+- {base}/blog/ai-document-analyser-free
 - {base}/blog/what-is-ai-pdf-chat
 - {base}/blog/tips-better-answers-from-pdfs
 - {base}/blog/company-knowledge-base-with-ai
@@ -809,11 +828,42 @@ def how_it_works(request: Request):
     return templates.TemplateResponse(request=request, name="how-it-works.html", context=ctx)
 
 
+def _api_keys_structured_data_json(base: str) -> str:
+    page_url = f"{base}/api-keys"
+    home = f"{base}/"
+    graph = [
+        {
+            "@type": "WebPage",
+            "@id": f"{page_url}#webpage",
+            "url": page_url,
+            "name": "DocuMind API Keys & Integration — AI Document Analyser REST API",
+            "description": "Create scoped API keys for DocuMind AI document analyser and integrate POST /api/v1/chat or /api/v1/chat/stream into your app.",
+            "isPartOf": {"@id": f"{home}#website"},
+            "inLanguage": "en",
+        },
+        {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": home},
+                {"@type": "ListItem", "position": 2, "name": "API Keys & Integration", "item": page_url},
+            ],
+        },
+    ]
+    return json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
+
+
 @app.api_route("/api-keys", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def api_keys_page(request: Request):
     if request.method == "HEAD":
         return Response(status_code=200)
-    return templates.TemplateResponse(request=request, name="api-keys.html", context={"request": request})
+    base = _public_base_url(request)
+    ctx = {
+        "request": request,
+        "public_base_url": base,
+        "canonical_url": f"{base}/api-keys",
+        "structured_data_json": _api_keys_structured_data_json(base),
+    }
+    return templates.TemplateResponse(request=request, name="api-keys.html", context=ctx)
 
 
 @app.api_route("/contact", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -883,6 +933,27 @@ def blog_index(request: Request):
         "structured_data_json": _blog_index_structured_data_json(base),
     }
     return templates.TemplateResponse(request=request, name="blog/index.html", context=ctx)
+
+
+@app.api_route("/blog/ai-document-analyser-free", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def blog_ai_document_analyser_free(request: Request):
+    if request.method == "HEAD":
+        return Response(status_code=200)
+    base = _public_base_url(request)
+    path = "/blog/ai-document-analyser-free"
+    ctx = {
+        "request": request,
+        "public_base_url": base,
+        "canonical_url": f"{base}{path}",
+        "structured_data_json": _blog_post_structured_data_json(
+            base,
+            path,
+            "DocuMind AI Document Analyser — Analyze PDFs & Reports Free (2026)",
+            "Free AI document analyser (document analyzer) and AI PDF assistant powered by RAG. Analyze reports, policies, and textbooks accurately with DocuMind.",
+            "2026-12-19",
+        ),
+    }
+    return templates.TemplateResponse(request=request, name="blog/ai-document-analyser-free.html", context=ctx)
 
 
 @app.api_route("/blog/what-is-ai-pdf-chat", methods=["GET", "HEAD"], response_class=HTMLResponse)
@@ -1204,6 +1275,17 @@ class RenameChatRequest(BaseModel):
     email: str
     old_name: str
     new_name: str
+
+
+class AutoTitleChatRequest(BaseModel):
+    email: str
+    old_name: str
+    prompt: str
+
+
+class DeleteChatRequest(BaseModel):
+    email: str
+    name: str
 
 
 class CreateChatRequest(BaseModel):
@@ -2783,6 +2865,111 @@ def rename_chat(body: RenameChatRequest):
         raise HTTPException(status_code=400, detail="A chat with this name already exists")
     db_ops.update_chat_name(user["id"], body.old_name, new_name)
     return {"ok": True, "name": new_name}
+
+
+def _fallback_title_from_prompt(prompt: str) -> str:
+    raw = (prompt or "").strip()
+    lower = raw.lower()
+    if "documind" in lower and any(w in lower for w in ("about", "tell", "more", "what", "who", "how")):
+        return "Asking About DocuMind"
+    cleaned = re.sub(r"[^\w\s'-]", " ", raw)
+    stop = {"a", "an", "the", "is", "are", "was", "were", "what", "which", "who", "how", "why", "when", "where", "can", "you", "please", "tell", "me", "about", "in", "on", "for", "to", "of", "and", "or", "my", "our", "this", "that", "more"}
+    words = [w for w in cleaned.split() if w.lower() not in stop] or cleaned.split()
+    title = " ".join(words[:4]).strip()
+    if not title:
+        return "Quick Chat"
+    return title[:48].strip().title()
+
+
+def _generate_ai_chat_title(prompt: str) -> str:
+    raw_prompt = (prompt or "").strip()
+    if not raw_prompt:
+        return "Quick Chat"
+    lower = raw_prompt.lower().rstrip("!?., ")
+    if lower in ("hi", "hii", "hiii", "hy", "hyy", "hello", "helo", "hey", "heyy", "namaste"):
+        return "Greeting Chat"
+    if not client:
+        return _fallback_title_from_prompt(raw_prompt)
+    try:
+        models = _get_groq_candidate_models(client)
+        # Prefer non-reasoning fast models first for short title generation if available, else increase max_tokens
+        model = models[0] if models else "openai/gpt-oss-20b"
+        resp = client.chat.completions.create(
+            model=model,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Analyze the user's first message and write a clear, natural 2 to 5 word chat title "
+                        "that describes what the user is asking about.\n"
+                        "Examples:\n"
+                        "- 'tell me about documind more' -> Asking About DocuMind\n"
+                        "- 'what is the employee leave policy?' -> Employee Leave Policy\n"
+                        "- 'summarize my uploaded pdf' -> PDF Document Summary\n"
+                        "- 'compare plan A and plan B' -> Plan A vs Plan B\n"
+                        "Reply with ONLY the title in Title Case. No quotes, no trailing punctuation."
+                    ),
+                },
+                {"role": "user", "content": raw_prompt[:400]},
+            ],
+            max_tokens=160,
+            temperature=0.2,
+        )
+        title = (resp.choices[0].message.content or "").strip() if resp.choices else ""
+        title = re.sub(r'^["\'\s]+|["\'\s.!?:]+$', "", title)
+        title = re.sub(r"\s+", " ", title).strip()
+        if title and 2 <= len(title) <= 50 and "\n" not in title:
+            return title
+    except Exception:
+        pass
+    return _fallback_title_from_prompt(raw_prompt)
+
+
+@app.post("/chats/auto-title")
+async def auto_title_chat(body: AutoTitleChatRequest):
+    email = (body.email or "").strip()
+    old_name = (body.old_name or "").strip()
+    prompt = (body.prompt or "").strip()
+    if not email or not old_name or not prompt:
+        raise HTTPException(status_code=400, detail="email, old_name, and prompt are required")
+
+    user = db_ops.get_user_by_email(email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    chat = db_ops.get_chat_by_user_and_name(user["id"], old_name)
+    if not chat:
+        raise HTTPException(status_code=404, detail="Chat not found")
+
+    base_title = await asyncio.to_thread(_generate_ai_chat_title, prompt)
+    if not base_title or base_title.startswith("__hidden__:"):
+        base_title = "Quick Chat"
+
+    candidate = base_title
+    suffix = 2
+    while candidate != old_name and db_ops.get_chat_by_user_and_name(user["id"], candidate):
+        candidate = f"{base_title} ({suffix})"
+        suffix += 1
+        if suffix > 50:
+            break
+
+    if candidate != old_name:
+        db_ops.update_chat_name(user["id"], old_name, candidate)
+    return {"ok": True, "old_name": old_name, "new_name": candidate}
+
+
+@app.post("/chats/delete")
+def delete_chat_from_account(body: DeleteChatRequest):
+    """Hide chat from the user's account without deleting any row from the database."""
+    email = (body.email or "").strip()
+    name = (body.name or "").strip()
+    if not email or not name:
+        raise HTTPException(status_code=400, detail="email and name are required")
+    user = db_ops.get_user_by_email(email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    if not db_ops.hide_chat_for_user(user["id"], name):
+        raise HTTPException(status_code=404, detail="Chat not found")
+    return {"ok": True, "name": name}
 
 
 @app.post("/chats/claim")
