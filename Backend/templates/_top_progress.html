@@ -48,41 +48,14 @@
 /* ---- Page-entry animation for non-VT browsers (Firefox/older Safari) and as a polish layer. ----
        Targets the main content wrappers across the site and the top nav. */
 .page-enter,
-body > nav,
-nav.blog-nav,
 .contact-shell,
 main.how-wrap,
 .blog-article {
-    animation: pageEnter 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: transform, opacity;
-}
-.contact-shell > .contact-hero,
-main.how-wrap > h1,
-.blog-article > h1 {
-    animation: pageEnterDelay 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: 60ms;
-}
-.contact-shell > .contact-card,
-.contact-shell > .contact-grid,
-main.how-wrap > section,
-main.how-wrap > p,
-main.how-wrap > ul,
-main.how-wrap > h2,
-.blog-article > section,
-.blog-article > p,
-.blog-article > ul,
-.blog-article > h2,
-.blog-article > h3 {
-    animation: pageEnterDelay 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    animation-delay: 120ms;
+    animation: pageEnter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes pageEnter {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0);    }
-}
-@keyframes pageEnterDelay {
-    from { opacity: 0; transform: translateY(16px); filter: blur(2px); }
-    to   { opacity: 1; transform: translateY(0);    filter: blur(0);  }
+    from { opacity: 0.92; transform: translateY(6px); }
+    to   { opacity: 1;    transform: translateY(0);   }
 }
 
 @media (prefers-reduced-motion: reduce) {

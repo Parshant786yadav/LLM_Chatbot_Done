@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Keys &amp; Integration — DocuMind</title>
+    <meta name="description" content="Create, manage, and revoke DocuMind API keys for Global Documents or individual chats, and integrate the REST or SSE streaming API into your app.">
+    <link rel="icon" type="image/png" href="/static/favicon.png?v=4" sizes="32x32">
+    <link rel="apple-touch-icon" href="/static/favicon.png?v=4">
+    <link rel="stylesheet" href="/static/how-it-works.css?v=2">
+    <link rel="stylesheet" href="/static/api-keys.css?v=5">
+</head>
+<body class="ak-body">
+
+{% include "blog/_nav.html" %}
+{% include "_top_progress.html" %}
+
+<main class="ak-main">
+    <header class="ak-hero">
+        <div class="ak-hero-text">
+            <span class="ak-eyebrow">Developer Platform</span>
+            <h1 class="ak-title">API Keys &amp; Integration</h1>
+            <p class="ak-subtitle">Create keys scoped to <strong>Global Documents</strong> or any individual chat, revoke them anytime, and embed DocuMind into your website or app.</p>
+        </div>
+        <a href="/" class="ak-back-btn">← Back to Chat</a>
+    </header>
+
+    <section id="akAuthNotice" class="ak-auth-notice" style="display: none;">
+        <div class="ak-auth-notice-inner">
+            <h2>Sign in with a Personal account</h2>
+            <p>API keys are available for Personal accounts. Sign in on the Chat App to view your chats, create API keys, and manage active keys.</p>
+            <a href="/" class="ak-primary-btn">Go to Chat App</a>
+        </div>
+    </section>
+
+    <div id="akWorkspace" style="display: none;">
+        <div class="ak-live-banner">
+            <span class="ak-live-dot" aria-hidden="true"></span>
+            <div>
+                <strong>Live document memory sync:</strong> Any PDF you upload or delete in <em>Global Documents</em> or a chat automatically updates what its API key can answer — no re-indexing or key regeneration needed. Chats with an active API key also show a green status dot next to <em>Document upload</em>.
+            </div>
+        </div>
+
+        <section class="ak-grid" aria-label="API Key Management">
+            <!-- Create Key Card -->
+            <div class="ak-card">
+                <div class="ak-card-header">
+                    <h2>Create new API key</h2>
+                    <span class="ak-card-hint">Scoped to Global or 1 Chat</span>
+                </div>
+                <div class="ak-form">
+                    <div class="ak-field">
+                        <label for="akScopeSelect">Scope (Global Documents or Chat)</label>
+                        <select id="akScopeSelect" class="ak-select"></select>
+                    </div>
+                    <div class="ak-field">
+                        <label for="akLabelInput">Nickname (optional)</label>
+                        <input type="text" id="akLabelInput" class="ak-input" placeholder="e.g. Support widget, Mobile app" maxlength="80">
+                    </div>
+                    <button type="button" id="akCreateBtn" class="ak-primary-btn ak-primary-btn--full" onclick="createPageApiKey()">Create API key</button>
+                </div>
+
+                <div id="akRevealBox" class="ak-reveal-box" style="display: none;" aria-live="polite">
+                    <div class="ak-reveal-head">
+                        <span>Save this key now (shown once):</span>
+                        <button type="button" class="ak-copy-mini" onclick="copyPageRevealedKey()">Copy key</button>
+                    </div>
+                    <code id="akRevealCode" class="ak-reveal-code"></code>
+                </div>
+            </div>
+
+            <!-- Keys Card -->
+            <div class="ak-card">
+                <div class="ak-card-header">
+                    <h2>Your API keys</h2>
+                    <span id="akCountBadge" class="ak-count-badge">0 active</span>
+                </div>
+                <ul id="akKeysList" class="ak-keys-list" aria-busy="true">
+                    <li class="ak-skeleton-item">
+                        <div class="ak-skeleton-left">
+                            <span class="ak-skel ak-skel--badge"></span>
+                            <span class="ak-skel ak-skel--text"></span>
+                        </div>
+                        <span class="ak-skel ak-skel--btn"></span>
+                    </li>
+                    <li class="ak-skeleton-item">
+                        <div class="ak-skeleton-left">
+                            <span class="ak-skel ak-skel--badge"></span>
+                            <span class="ak-skel ak-skel--text ak-skel--short"></span>
+                        </div>
+                        <span class="ak-skel ak-skel--btn"></span>
+                    </li>
+                    <li class="ak-skeleton-item">
+                        <div class="ak-skeleton-left">
+                            <span class="ak-skel ak-skel--badge"></span>
+                            <span class="ak-skel ak-skel--text"></span>
+                        </div>
+                        <span class="ak-skel ak-skel--btn"></span>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- How to Integrate Section -->
+        <section id="integrate" class="ak-integrate" aria-labelledby="akIntegrateHeading">
+            <div class="ak-integrate-header">
+                <div>
+                    <span class="ak-eyebrow">Quickstart Guide</span>
+                    <h2 id="akIntegrateHeading" class="ak-section-title">How to integrate DocuMind API</h2>
+                    <p class="ak-section-sub">Send questions from your backend, website widget, or mobile app using standard HTTPS + Bearer token authentication.</p>
+                </div>
+            </div>
+
+            <div class="ak-steps-grid">
+                <div class="ak-step-card">
+                    <span class="ak-step-num">1</span>
+                    <h3>Create a scoped key</h3>
+                    <p>Choose <strong>Global Documents</strong> to query all global PDFs, or pick a specific <strong>Chat</strong> to restrict answers strictly to PDFs uploaded inside that chat.</p>
+                </div>
+                <div class="ak-step-card">
+                    <span class="ak-step-num">2</span>
+                    <h3>Send Bearer auth</h3>
+                    <p>Pass your key in the <code>Authorization</code> header: <code>Bearer dm_...</code>. Keep keys on your server or backend proxy — never expose them in public client HTML.</p>
+                </div>
+                <div class="ak-step-card">
+                    <span class="ak-step-num">3</span>
+                    <h3>Upload or delete live</h3>
+                    <p>Whenever you add or remove a PDF in that chat or Global Documents, your API responses reflect the updated knowledge immediately.</p>
+                </div>
+            </div>
+
+            <div class="ak-endpoint-bar">
+                <div class="ak-endpoint-item">
+                    <span class="ak-method-badge">POST</span>
+                    <code id="akRestEndpoint">https://documind.parshant.site/api/v1/chat</code>
+                    <span class="ak-endpoint-tag">Standard JSON</span>
+                </div>
+                <div class="ak-endpoint-item">
+                    <span class="ak-method-badge ak-method-badge--stream">POST</span>
+                    <code id="akStreamEndpoint">https://documind.parshant.site/api/v1/chat/stream</code>
+                    <span class="ak-endpoint-tag">SSE Streaming</span>
+                </div>
+            </div>
+
+            <div class="ak-code-card">
+                <div class="ak-code-tabs" role="tablist" aria-label="Code examples">
+                    <button type="button" class="ak-tab is-active" role="tab" aria-selected="true" data-lang="curl" onclick="switchCodeTab('curl')">cURL</button>
+                    <button type="button" class="ak-tab" role="tab" aria-selected="false" data-lang="js" onclick="switchCodeTab('js')">JavaScript (Fetch)</button>
+                    <button type="button" class="ak-tab" role="tab" aria-selected="false" data-lang="python" onclick="switchCodeTab('python')">Python</button>
+                    <button type="button" class="ak-tab" role="tab" aria-selected="false" data-lang="stream" onclick="switchCodeTab('stream')">Streaming (SSE)</button>
+                    <button type="button" class="ak-copy-code-btn" onclick="copyActiveCodeSnippet()">Copy code</button>
+                </div>
+                <pre class="ak-code-pre"><code id="akCodeBlock"></code></pre>
+            </div>
+
+            <div class="ak-ref-grid">
+                <div class="ak-ref-card">
+                    <h3>Request body fields</h3>
+                    <ul class="ak-ref-list">
+                        <li><code>message</code> <em>(string, required)</em> — User's question (up to 32,000 chars).</li>
+                        <li><code>history</code> <em>(array, optional)</em> — Previous turns as <code>[{"role": "user"|"assistant", "content": "..."}]</code>.</li>
+                        <li><code>voice</code> <em>(boolean, optional)</em> — Set <code>true</code> to also receive speech-friendly marked text.</li>
+                    </ul>
+                </div>
+                <div class="ak-ref-card">
+                    <h3>Response format</h3>
+                    <p class="ak-ref-desc"><strong>Standard JSON (<code>/api/v1/chat</code>):</strong></p>
+                    <pre class="ak-mini-pre"><code>{
+  "reply": "Based on your document, ..."
+}</code></pre>
+                    <p class="ak-ref-desc" style="margin-top: 10px;"><strong>SSE Stream (<code>/api/v1/chat/stream</code>):</strong> emits <code>data: {"t":"d","c":"..."}</code> chunks followed by <code>data: {"t":"done"}</code>.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Developer Support / Contact Section (distinct split UI, same /api/contact backend) -->
+    <section id="akContact" class="ak-support-section" aria-labelledby="akSupportHeading">
+        <div class="ak-support-aside">
+            <span class="ak-support-pill">Developer Support</span>
+            <h2 id="akSupportHeading">Have any doubt? Contact us</h2>
+            <p>Questions about API integration, live document sync, rate limits, or custom setups? Drop us a message here — our team replies within 24–48 hours.</p>
+            <ul class="ak-support-points">
+                <li>Same direct support queue as our main contact page</li>
+                <li>Share your endpoint or error details for faster help</li>
+                <li>Prefer full page? <a href="/contact">Open Contact page</a></li>
+            </ul>
+        </div>
+        <form id="akContactForm" class="ak-support-form" novalidate>
+            <div class="ak-support-row">
+                <div class="ak-field">
+                    <label for="ak-cf-name">Your name <span class="ak-req">*</span></label>
+                    <input id="ak-cf-name" name="name" type="text" class="ak-input" autocomplete="name" required maxlength="120" placeholder="e.g. Parshant">
+                </div>
+                <div class="ak-field">
+                    <label for="ak-cf-email">Email <span class="ak-req">*</span></label>
+                    <input id="ak-cf-email" name="email" type="email" class="ak-input" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+                </div>
+            </div>
+            <div class="ak-field">
+                <label for="ak-cf-category">Topic <span class="ak-req">*</span></label>
+                <select id="ak-cf-category" name="category" class="ak-select" required>
+                    <option value="api_technical" selected>API / embeddings / technical</option>
+                    <option value="issue_using_app">Issue using the app</option>
+                    <option value="bug_report">Something is broken (bug)</option>
+                    <option value="feature_request">Feature request</option>
+                    <option value="account_login">Account / login / OTP</option>
+                    <option value="billing">Billing or limits</option>
+                    <option value="partnership_press">Partnership or press</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+            <div class="ak-field">
+                <label for="ak-cf-message">Your question or details <span class="ak-req">*</span></label>
+                <textarea id="ak-cf-message" name="message" class="ak-textarea" required maxlength="8000" minlength="10" placeholder="Tell us what you’re building or any issue you hit…"></textarea>
+            </div>
+            <button type="submit" id="ak-cf-submit" class="ak-primary-btn ak-primary-btn--full">Send message</button>
+        </form>
+    </section>
+</main>
+
+<div id="akToast" class="ak-toast" role="status" aria-live="polite"></div>
+
+<script src="/static/api-keys.js?v=4"></script>
+</body>
+</html>

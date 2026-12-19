@@ -24,7 +24,17 @@ var BOT_AVATAR_URL = API_BASE + "/static/bot-avatar.png?v=" + BOT_AVATAR_REVISIO
 /* ---------------- LOADERS ---------------- */
 function showChatListLoader() {
     var chatList = document.getElementById("chatList");
-    if (chatList) chatList.innerHTML = '<li class="chat-list-loading"><span class="chat-loader-dot"></span><span class="chat-loader-dot"></span><span class="chat-loader-dot"></span></li>';
+    if (!chatList) return;
+    var widths = ["76%", "62%", "84%", "56%", "70%"];
+    var html = "";
+    for (var i = 0; i < widths.length; i++) {
+        html +=
+            '<li class="chat-list-skeleton-item" aria-hidden="true">' +
+                '<span class="chat-list-skeleton-icon"></span>' +
+                '<span class="chat-list-skeleton-line" style="width:' + widths[i] + '"></span>' +
+            "</li>";
+    }
+    chatList.innerHTML = html;
 }
 
 function showChatAreaLoader() {
@@ -507,7 +517,7 @@ function openLoginPopup() {
     var popup = document.getElementById("loginPopup");
     if (popup) popup.classList.add("is-open");
     document.body.style.overflow = "hidden";
-    showLoginStep1();
+    showPersonalLogin();
 }
 
 function closeLoginPopup() {
@@ -522,20 +532,37 @@ function showLoginStep1() {
 }
 
 function resetOtpStep() {
+    var emailWrap = document.getElementById("loginEmailEntryWrap");
+    if (emailWrap) emailWrap.style.display = "block";
     document.getElementById("loginOtpSection").style.display = "none";
     document.getElementById("loginOtpInput").value = "";
     var btn = document.getElementById("loginEmailBtn");
+    btn.disabled = false;
     btn.textContent = "Send verification code";
     btn.onclick = doSendOtp;
+    var resendLink = document.getElementById("loginResendOtpLink");
+    if (resendLink) {
+        resendLink.disabled = false;
+        resendLink.textContent = "Resend";
+    }
 }
 
 function showPersonalLogin() {
     loginPopupMode = "personal";
-    document.getElementById("loginStep1").style.display = "none";
+    var step1 = document.getElementById("loginStep1");
+    if (step1) step1.style.display = "none";
     document.getElementById("loginStep2").style.display = "block";
-    document.getElementById("loginStep2Title").textContent = "Personal sign in";
+    var backBtn = document.getElementById("loginBackToPersonalBtn");
+    if (backBtn) backBtn.style.display = "none";
+    var companySwitch = document.getElementById("loginCompanySwitchWrap");
+    if (companySwitch) companySwitch.style.display = "block";
+    var titleEl = document.getElementById("loginStep2Title");
+    if (titleEl) titleEl.style.display = "none";
     var hint = document.getElementById("loginStep2Hint");
-    if (hint) hint.textContent = "Didn’t get the OTP? Check spam";
+    if (hint) {
+        hint.textContent = "";
+        hint.style.display = "none";
+    }
     document.getElementById("loginEmailInput").placeholder = "you@example.com";
     document.getElementById("loginEmailInput").value = "";
     resetOtpStep();
@@ -546,17 +573,45 @@ function showPersonalLogin() {
 
 function showCompanyLogin() {
     loginPopupMode = "company";
-    document.getElementById("loginStep1").style.display = "none";
+    var step1 = document.getElementById("loginStep1");
+    if (step1) step1.style.display = "none";
     document.getElementById("loginStep2").style.display = "block";
-    document.getElementById("loginStep2Title").textContent = "Company sign in";
+    var backBtn = document.getElementById("loginBackToPersonalBtn");
+    if (backBtn) backBtn.style.display = "inline-flex";
+    var companySwitch = document.getElementById("loginCompanySwitchWrap");
+    if (companySwitch) companySwitch.style.display = "none";
+    var titleEl = document.getElementById("loginStep2Title");
+    if (titleEl) {
+        titleEl.textContent = "Company sign in";
+        titleEl.style.display = "block";
+    }
     var hint = document.getElementById("loginStep2Hint");
-    if (hint) hint.textContent = "Use your work email. We’ll send a code to verify your organization.";
+    if (hint) {
+        hint.textContent = "Use your work email. We’ll send a code to verify your organization.";
+        hint.style.display = "block";
+    }
     document.getElementById("loginEmailInput").placeholder = "you@company.com";
     document.getElementById("loginEmailInput").value = "";
     resetOtpStep();
     var input = document.getElementById("loginEmailInput");
     input.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); doSendOtp(); } };
     input.focus();
+}
+
+function maskEmailAddress(email) {
+    var parts = String(email || "").trim().split("@");
+    if (parts.length !== 2) return email;
+    var local = parts[0];
+    var domain = parts[1];
+    var maskedLocal;
+    if (local.length > 4) {
+        maskedLocal = local.slice(0, 2) + "**" + local.slice(-2);
+    } else if (local.length > 2) {
+        maskedLocal = local.slice(0, 1) + "**" + local.slice(-1);
+    } else {
+        maskedLocal = local.slice(0, 1) + "**";
+    }
+    return maskedLocal + "@" + domain;
 }
 
 async function doSendOtp() {
@@ -566,8 +621,13 @@ async function doSendOtp() {
         return;
     }
     var btn = document.getElementById("loginEmailBtn");
+    var resendLink = document.getElementById("loginResendOtpLink");
     btn.disabled = true;
     btn.textContent = "Sending...";
+    if (resendLink) {
+        resendLink.disabled = true;
+        resendLink.textContent = "Sending...";
+    }
     try {
         var res = await fetch(API_BASE + "/auth/send-otp", {
             method: "POST",
@@ -579,12 +639,32 @@ async function doSendOtp() {
             toast(data.detail || "Failed to send OTP.", "error");
             btn.disabled = false;
             btn.textContent = "Send verification code";
+            if (resendLink) {
+                resendLink.disabled = false;
+                resendLink.textContent = "Resend";
+            }
             return;
         }
+        var emailWrap = document.getElementById("loginEmailEntryWrap");
+        if (emailWrap) emailWrap.style.display = "none";
+        var backBtn = document.getElementById("loginBackToPersonalBtn");
+        if (backBtn) backBtn.style.display = "none";
+        var sentMsg = document.getElementById("loginOtpSentMsg");
+        if (sentMsg) {
+            sentMsg.textContent = "";
+            sentMsg.appendChild(document.createTextNode("6-digit code sent to "));
+            var emailSpan = document.createElement("strong");
+            emailSpan.className = "login-otp-email";
+            emailSpan.textContent = maskEmailAddress(email);
+            sentMsg.appendChild(emailSpan);
+        }
         document.getElementById("loginOtpSection").style.display = "block";
-        btn.textContent = "Resend code";
-        btn.onclick = doSendOtp;
         btn.disabled = false;
+        btn.textContent = "Send verification code";
+        if (resendLink) {
+            resendLink.disabled = false;
+            resendLink.textContent = "Resend";
+        }
         document.getElementById("loginOtpInput").value = "";
         document.getElementById("loginOtpInput").focus();
         document.getElementById("loginVerifyOtpBtn").onclick = doVerifyOtp;
@@ -596,6 +676,10 @@ async function doSendOtp() {
         toast("Failed to send OTP. Check your connection.", "error");
         btn.disabled = false;
         btn.textContent = "Send verification code";
+        if (resendLink) {
+            resendLink.disabled = false;
+            resendLink.textContent = "Resend";
+        }
     }
 }
 
@@ -640,6 +724,7 @@ async function doVerifyOtp() {
             applyCompanyLoginUI(email);
         }
         refreshProfileFromServer();
+        showChatListLoader();
         var claimed = await claimGuestChatIfAny(email);
         if (!claimed) loadUserData(email);
         // Restore pending message after login
@@ -654,6 +739,182 @@ async function doVerifyOtp() {
         toast("Verification failed. Check your connection.", "error");
     }
     
+}
+
+/* ================= WORKSPACE LOCAL CACHE (SWR) ================= */
+
+var WORKSPACE_LS_PREFIX = "documind_workspace_v1_";
+
+function _workspaceCacheKey(email, mode) {
+    if (!email) return "";
+    return WORKSPACE_LS_PREFIX + String(mode || "personal").toLowerCase() + "_" + String(email).trim().toLowerCase();
+}
+
+function _readCachedWorkspace(email, mode) {
+    var key = _workspaceCacheKey(email, mode);
+    if (!key) return null;
+    try {
+        var raw = localStorage.getItem(key);
+        if (!raw) return null;
+        var parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.chats)) return null;
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function _saveWorkspaceToLocalStorage(email, mode, data) {
+    var key = _workspaceCacheKey(email, mode);
+    if (!key || !data) return;
+    try {
+        localStorage.setItem(key, JSON.stringify({
+            email: email,
+            mode: mode || "personal",
+            user_id: data.user_id || null,
+            is_admin: !!data.is_admin,
+            display_name: data.display_name || null,
+            profile_photo: data.profile_photo || null,
+            chats: data.chats || [],
+            global_documents: data.global_documents || [],
+            chat_documents: data.chat_documents || {},
+            company_documents: data.company_documents || [],
+            company_show_doc_count_to_employees: !!data.company_show_doc_count_to_employees,
+            company_doc_count: data.company_doc_count || { count: 0, visible: false },
+            api_keys: data.api_keys || [],
+            ts: Date.now()
+        }));
+    } catch (e) { /* quota/private mode */ }
+}
+
+function _persistCurrentWorkspaceCache() {
+    if (!userEmail) return;
+    var chatItems = chats.map(function (name) {
+        return { id: chatIdByName[name] != null ? chatIdByName[name] : null, name: name };
+    });
+    var chatDocsPayload = {};
+    Object.keys(chatDocuments || {}).forEach(function (k) {
+        chatDocsPayload[k] = (chatDocuments[k] || []).map(function (d) {
+            return { id: d.id, name: d.name, has_preview: d.has_preview !== false };
+        });
+    });
+    _saveWorkspaceToLocalStorage(userEmail, loginMode, {
+        user_id: userUserId,
+        is_admin: userIsAdmin,
+        display_name: _profileCache && _profileCache.display_name ? _profileCache.display_name : null,
+        profile_photo: _profileCache && _profileCache.profile_photo ? _profileCache.profile_photo : null,
+        chats: chatItems,
+        global_documents: (globalDocuments || []).map(function (d) {
+            return { id: d.id, name: d.name, has_preview: d.has_preview !== false };
+        }),
+        chat_documents: chatDocsPayload,
+        company_documents: (companyDocuments || []).map(function (d) {
+            return { id: d.id, name: d.name, has_preview: d.has_preview !== false };
+        }),
+        company_show_doc_count_to_employees: !!(document.getElementById("companyShowCountCheck") && document.getElementById("companyShowCountCheck").checked),
+        company_doc_count: { count: 0, visible: false },
+        api_keys: cachedApiKeys || []
+    });
+}
+
+function _clearCachedWorkspace(email) {
+    if (!email) return;
+    try {
+        localStorage.removeItem(_workspaceCacheKey(email, "personal"));
+        localStorage.removeItem(_workspaceCacheKey(email, "company"));
+    } catch (e) {}
+}
+
+function _chatsArraysEqual(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+    }
+    return true;
+}
+
+function _applyWorkspaceData(data, email, opts) {
+    opts = opts || {};
+    var prevChats = chats.slice();
+    var hadVisibleChats = !!(document.querySelector("#chatList .chat-list-item"));
+
+    userUserId = data.user_id || null;
+    userIsAdmin = !!data.is_admin;
+    var dispEl = document.getElementById("profileUserId");
+    if (dispEl) dispEl.textContent = userUserId || "--";
+    var adminSec = document.getElementById("adminSection");
+    if (adminSec) adminSec.style.display = userIsAdmin ? "block" : "none";
+
+    if (data.display_name || data.profile_photo) {
+        applyProfileToUI({
+            email: data.email || email,
+            display_name: data.display_name,
+            profile_photo: data.profile_photo
+        }, { persist: !opts.fromCache });
+    }
+
+    chatIdByName = {};
+    chats = (data.chats || []).map(function (c) {
+        if (typeof c === "string") return c;
+        if (c && c.name != null) {
+            if (c.id != null) chatIdByName[c.name] = c.id;
+            return c.name;
+        }
+        return String(c);
+    });
+
+    // Render smoothly: animate only when replacing skeleton/empty state on network load;
+    // avoid re-rendering or flickering if cached list already matches!
+    if (!hadVisibleChats || !_chatsArraysEqual(prevChats, chats)) {
+        renderChats({ animate: !opts.fromCache && !hadVisibleChats });
+    } else {
+        updateActiveChatSelection();
+    }
+
+    if (loginMode === "personal") {
+        globalDocuments = (data.global_documents || []).map(function (d) {
+            return { id: d.id, name: d.name, file: null, has_preview: d.has_preview };
+        });
+        renderGlobalDocs();
+
+        var cdMap = data.chat_documents || {};
+        chats.forEach(function (chatName) {
+            var list = cdMap[chatName] || [];
+            chatDocuments[chatName] = list.map(function (d) {
+                return { id: d.id, name: d.name, file: null, has_preview: d.has_preview };
+            });
+        });
+        if (currentChat) renderChatDocs();
+
+        cachedApiKeys = data.api_keys || [];
+        renderGlobalApiKeysList();
+        renderChatApiKeysList();
+    } else if (loginMode === "company") {
+        if (email && email.trim().toLowerCase().startsWith("hr@")) {
+            companyDocuments = (data.company_documents || []).map(function (d) {
+                return { id: d.id, name: d.name, has_preview: d.has_preview };
+            });
+            renderCompanyDocs();
+            var check = document.getElementById("companyShowCountCheck");
+            if (check) check.checked = !!data.company_show_doc_count_to_employees;
+        } else {
+            var countInfo = data.company_doc_count || {};
+            var countEl = document.getElementById("companyDocCountEmployee");
+            if (countEl) {
+                if (countInfo.visible) {
+                    countEl.textContent = "Company documents: " + (countInfo.count || 0);
+                    countEl.style.display = "block";
+                } else {
+                    countEl.style.display = "none";
+                }
+            }
+        }
+        cachedApiKeys = [];
+        renderGlobalApiKeysList();
+        renderChatApiKeysList();
+    }
+    updateApiKeysSectionVisibility();
 }
 
 // Restore session from localStorage on page load
@@ -683,16 +944,32 @@ async function doVerifyOtp() {
                 applyPersonalLoginUI(savedEmail);
             }
 
-            refreshProfileFromServer();
-
             var savedChat = localStorage.getItem("currentChat");
-            loadUserData(savedEmail).then(function() {
+            var cachedWs = _readCachedWorkspace(savedEmail, savedMode);
+
+            if (cachedWs) {
+                // Hydrate sidebar chats, docs, and profile immediately (0ms, no sudden pop-in)
+                _applyWorkspaceData(cachedWs, savedEmail, { fromCache: true });
                 if (savedChat && chats.indexOf(savedChat) !== -1) {
                     selectChat(savedChat);
                 }
-            });
+                // Silently refresh workspace + profile in background without wiping visible sidebar
+                loadUserData(savedEmail, { silent: true }).then(function () {
+                    if (savedChat && !currentChat && chats.indexOf(savedChat) !== -1) {
+                        selectChat(savedChat);
+                    }
+                });
+            } else {
+                // First load without cache: show clean shimmer skeleton immediately before fetching
+                showChatListLoader();
+                loadUserData(savedEmail).then(function () {
+                    if (savedChat && chats.indexOf(savedChat) !== -1) {
+                        selectChat(savedChat);
+                    }
+                });
+            }
 
-        } catch(e) {}
+        } catch (e) {}
     }
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", doRestore);
@@ -715,104 +992,61 @@ function googleLoginFromPopup() {
 
 /* ================= LOAD USER DATA ================= */
 
-async function loadUserData(email) {
+async function _loadUserDataLegacyFallback(email) {
     try {
-        // Fetch user_id (A1, C2, etc.) for profile and chat naming
-        try {
-            var infoRes = await fetch(API_BASE + "/user-info?email=" + encodeURIComponent(email));
-            var info = await infoRes.json();
-            userUserId = info.user_id || null;
-            userIsAdmin = !!info.is_admin;
-            var dispEl = document.getElementById("profileUserId");
-            if (dispEl) dispEl.textContent = userUserId || "--";
-            var adminSec = document.getElementById("adminSection");
-            if (adminSec) adminSec.style.display = userIsAdmin ? "block" : "none";
-        } catch (e) {
-            console.error("Failed to load user info", e);
-        }
+        var infoRes = await fetch(API_BASE + "/user-info?email=" + encodeURIComponent(email));
+        var info = await infoRes.json();
+        userUserId = info.user_id || null;
+        userIsAdmin = !!info.is_admin;
+        var dispEl = document.getElementById("profileUserId");
+        if (dispEl) dispEl.textContent = userUserId || "--";
+        var adminSec = document.getElementById("adminSection");
+        if (adminSec) adminSec.style.display = userIsAdmin ? "block" : "none";
+    } catch (e) {}
 
-        // Load chats
+    const chatRes = await fetch(API_BASE + "/chats/" + encodeURIComponent(email));
+    const chatData = await chatRes.json();
+    chatIdByName = {};
+    chats = (chatData.chats || []).map(function (c) {
+        if (typeof c === "string") return c;
+        if (c && c.name != null) {
+            if (c.id != null) chatIdByName[c.name] = c.id;
+            return c.name;
+        }
+        return String(c);
+    });
+    renderChats({ animate: true });
+    if (loginMode === "personal") {
+        const docRes = await fetch(API_BASE + "/documents/" + encodeURIComponent(email));
+        const docData = await docRes.json();
+        globalDocuments = (docData.documents || []).map(function (d) { return { id: d.id, name: d.name, file: null, has_preview: d.has_preview }; });
+        renderGlobalDocs();
+        await refreshApiKeys();
+    }
+    updateApiKeysSectionVisibility();
+}
+
+async function loadUserData(email, opts) {
+    opts = opts || {};
+    var shouldShowSkeleton = !opts.silent && chats.length === 0 && !document.querySelector("#chatList .chat-list-skeleton-item");
+    if (shouldShowSkeleton) {
         showChatListLoader();
-        const chatRes = await fetch(API_BASE + "/chats/" + encodeURIComponent(email));
-        const chatData = await chatRes.json();
-        chatIdByName = {};
-        chats = (chatData.chats || []).map(function (c) {
-            if (typeof c === "string") return c;
-            if (c && c.name != null) {
-                if (c.id != null) chatIdByName[c.name] = c.id;
-                return c.name;
-            }
-            return String(c);
-        });
-        renderChats();
-
-        // Load global documents (only for personal mode) - backend returns only global (chat_id null)
-        if (loginMode === "personal") {
-            const docRes = await fetch(`${API_BASE}/documents/${email}`);
-            const docData = await docRes.json();
-            const docList = docData.documents || [];
-            globalDocuments = docList.map(function (d) { return { id: d.id, name: d.name, file: null, has_preview: d.has_preview }; });
-            renderGlobalDocs();
+    }
+    try {
+        var wsUrl = API_BASE + "/api/workspace?email=" + encodeURIComponent(email) + "&mode=" + encodeURIComponent(loginMode || "personal");
+        var res = await fetch(wsUrl);
+        if (!res.ok) {
+            await _loadUserDataLegacyFallback(email);
+            return;
         }
-        // Load company documents for HR (company mode, hr@...)
-        if (loginMode === "company" && email && email.trim().toLowerCase().startsWith("hr@")) {
-            try {
-                const companyRes = await fetch(`${API_BASE}/documents/company/${encodeURIComponent(email)}`);
-                const companyData = await companyRes.json();
-                companyDocuments = (companyData.documents || []).map(function (d) { return { id: d.id, name: d.name, has_preview: d.has_preview }; });
-                renderCompanyDocs();
-                var setRes = await fetch(`${API_BASE}/company/settings?email=${encodeURIComponent(email)}`);
-                var setData = await setRes.json().catch(function () { return {}; });
-                var check = document.getElementById("companyShowCountCheck");
-                if (check) check.checked = !!setData.show_doc_count_to_employees;
-            } catch (e) {
-                companyDocuments = [];
-            }
-        }
-        // Load company document count for employees (when HR enabled "show count to employees")
-        if (loginMode === "company" && email && !email.trim().toLowerCase().startsWith("hr@")) {
-            try {
-                const countRes = await fetch(`${API_BASE}/documents/company/count?email=${encodeURIComponent(email)}`);
-                const countData = await countRes.json().catch(function () { return {}; });
-                var countEl = document.getElementById("companyDocCountEmployee");
-                if (countEl && countData.visible) {
-                    countEl.textContent = "Company documents: " + (countData.count || 0);
-                    countEl.style.display = "block";
-                }
-            } catch (e) {}
-        }
-
-        if (loginMode === "personal") {
-            const chatNames = chats.slice();
-            await Promise.all(
-                chatNames.map(function (chatName) {
-                    return fetch(`${API_BASE}/documents/${email}/${encodeURIComponent(chatName)}`)
-                        .then(function (r) { return r.json(); })
-                        .then(function (chatDocData) {
-                            const chatDocList = chatDocData.documents || [];
-                            chatDocuments[chatName] = chatDocList.map(function (d) {
-                                return { id: d.id, name: d.name, file: null, has_preview: d.has_preview };
-                            });
-                        })
-                        .catch(function (err) {
-                            console.error("Error loading docs for chat " + chatName, err);
-                            chatDocuments[chatName] = chatDocuments[chatName] || [];
-                        });
-                })
-            );
-        }
-
-        if (loginMode === "personal") {
-            await refreshApiKeys();
-        } else {
-            cachedApiKeys = [];
-            renderGlobalApiKeysList();
-            renderChatApiKeysList();
-        }
-        updateApiKeysSectionVisibility();
-
+        var data = await res.json();
+        _applyWorkspaceData(data, email, { fromCache: false });
+        _saveWorkspaceToLocalStorage(email, loginMode, data);
     } catch (error) {
         console.error("Error loading user data:", error);
+        if (chats.length === 0) {
+            renderChats({ animate: false });
+        }
     }
 }
 
@@ -873,6 +1107,7 @@ function logout() {
     closeProfileDropdown();
     closeProfileModal();
     _clearCachedProfile(userEmail);
+    _clearCachedWorkspace(userEmail);
     _profileCache = { email: null, display_name: null, profile_photo: null };
     var sidebarImg = document.getElementById("profilePhoto");
     if (sidebarImg) sidebarImg.src = DEFAULT_AVATAR_URL;
@@ -892,7 +1127,7 @@ try {
     sessionStorage.clear();
 } catch(e) {}
 history.replaceState({}, document.title, window.location.pathname || "/");
-    document.getElementById("loginBtn").style.display = "block";
+    document.getElementById("loginBtn").style.display = "";
     document.getElementById("profileBox").style.display = "none";
 
     chats = [];
@@ -1001,22 +1236,9 @@ async function claimGuestChatIfAny(email) {
             chatIdByName[newName] = chatIdByName[guestChatId];
             delete chatIdByName[guestChatId];
         }
-        renderChats();
+        renderChats({ animate: false });
 
-        try {
-            var infoRes = await fetch(API_BASE + "/user-info?email=" + encodeURIComponent(email));
-            var info = await infoRes.json();
-            userUserId = info.user_id || null;
-            userIsAdmin = !!info.is_admin;
-            var dispEl = document.getElementById("profileUserId");
-            if (dispEl) dispEl.textContent = userUserId || "--";
-            var adminSec = document.getElementById("adminSection");
-            if (adminSec) adminSec.style.display = userIsAdmin ? "block" : "none";
-        } catch (e) {
-            console.error("Failed to load user info after claim", e);
-        }
-
-        loadUserData(email).catch(function (err) {
+        loadUserData(email, { silent: true }).catch(function (err) {
             console.error("Error loading user data after guest claim", err);
         });
         return true;
@@ -1166,6 +1388,7 @@ async function createNewChatAndReturnName() {
     }
     chats.push(chatName);
     chatDocuments[chatName] = [];
+    _persistCurrentWorkspaceCache();
     return chatName;
 }
 
@@ -1194,18 +1417,58 @@ async function createChat() {
         return;
     }
     _emptyChats.add(chatName);
-    renderChats();
+    renderChats({ animate: false });
     await selectChat(chatName, { knownEmpty: true });
 }
 
-function renderChats() {
+function updateActiveChatSelection() {
+    var chatList = document.getElementById("chatList");
+    if (!chatList) return false;
+    var items = chatList.querySelectorAll(".chat-list-item");
+    if (items.length !== chats.length) return false;
+    var found = !currentChat;
+    for (var i = 0; i < items.length; i++) {
+        var name = items[i].getAttribute("data-chat-name");
+        if (name === currentChat) {
+            items[i].classList.add("chat-list-item-active");
+            found = true;
+        } else {
+            items[i].classList.remove("chat-list-item-active");
+        }
+        items[i].classList.remove("is-loading");
+    }
+    return found;
+}
+
+function renderChats(opts) {
+    var options = opts || {};
+    var animate = !!options.animate;
     const chatList = document.getElementById("chatList");
+    if (!chatList) return;
     chatList.innerHTML = "";
 
-    chats.forEach(chat => {
+    if (!chats.length) {
+        if (userEmail) {
+            var emptyLi = document.createElement("li");
+            emptyLi.className = "chat-list-empty";
+            emptyLi.textContent = "No chats yet — start one above";
+            chatList.appendChild(emptyLi);
+        }
+        return;
+    }
+
+    chats.forEach(function (chat, idx) {
         const li = document.createElement("li");
-        li.className = "chat-list-item" + (chat === currentChat ? " chat-list-item-active" : "");
+        li.className = "chat-list-item" + (chat === currentChat ? " chat-list-item-active" : "") + (animate ? " chat-list-item--enter" : "");
+        if (animate) {
+            li.style.animationDelay = Math.min(idx * 24, 160) + "ms";
+        }
         li.setAttribute("data-chat-name", chat);
+
+        const iconSpan = document.createElement("span");
+        iconSpan.className = "chat-item-icon";
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
         const nameWrap = document.createElement("span");
         nameWrap.className = "chat-name-wrap";
@@ -1233,10 +1496,15 @@ function renderChats() {
         actions.appendChild(menuBtn);
         actions.appendChild(dropdown);
 
+        li.appendChild(iconSpan);
         li.appendChild(nameWrap);
         li.appendChild(actions);
 
-        nameWrap.onclick = function (e) { e.stopPropagation(); selectChat(chat); };
+        li.onclick = function (e) {
+            if (e.target && e.target.closest && e.target.closest(".chat-item-actions")) return;
+            if (li.querySelector(".chat-name-edit")) return;
+            selectChat(chat);
+        };
         menuBtn.onclick = function (e) {
             e.stopPropagation();
             closeAllChatMenus();
@@ -1319,7 +1587,8 @@ async function renameChatOnServer(oldName, newName) {
                 chatIdByName[newName] = chatIdByName[oldName];
                 delete chatIdByName[oldName];
             }
-            renderChats();
+            renderChats({ animate: false });
+            _persistCurrentWorkspaceCache();
             closeChatApiKeyPopover();
             closeChatDocsUploadPopover();
         } else {
@@ -1342,15 +1611,19 @@ async function selectChat(chatName, opts) {
     try { localStorage.setItem("currentChat", chatName); } catch(e) {}
     document.getElementById("chatTitle").innerText = chatName;
     var chatArea = document.getElementById("chatArea");
-    if (chatArea) chatArea.innerHTML = "";
-    renderChats();
+
+    if (!updateActiveChatSelection()) {
+        renderChats({ animate: false });
+    }
 
     var token = ++_chatLoadToken;
     var isKnownEmpty = !!options.knownEmpty || _emptyChats.has(chatName);
     if (isKnownEmpty) {
+        if (chatArea) chatArea.innerHTML = "";
         showStartView();
     } else {
         showChatView();
+        showChatLoading("Loading conversation…");
     }
     showTopProgress();
 
@@ -1417,51 +1690,53 @@ async function selectChat(chatName, opts) {
 /* ---------------- USER API KEYS (personal) ---------------- */
 
 function updateApiKeysSectionVisibility() {
-    var g = document.getElementById("globalApiKeysSection");
-    var tbar = document.getElementById("chatApiKeyToolbar");
+    var s = document.getElementById("sidebarApiKeysSection");
     var personal = loginMode === "personal" && !!userEmail;
-    if (g) g.style.display = personal ? "block" : "none";
-    if (tbar) tbar.style.display = personal && currentChat ? "block" : "none";
+    if (s) s.style.display = personal ? "block" : "none";
     if (!personal || !currentChat) {
-        closeChatApiKeyPopover();
         closeChatDocsUploadPopover();
     }
+    updateSidebarApiKeysBadge();
+    updateChatApiActiveDot();
+}
+
+function updateSidebarApiKeysBadge() {
+    var badge = document.getElementById("sidebarApiKeysCountBadge");
+    if (!badge) return;
+    var count = (cachedApiKeys || []).filter(function (k) { return !k.revoked_at; }).length;
+    if (count > 0 && loginMode === "personal" && userEmail) {
+        badge.textContent = String(count);
+        badge.style.display = "inline-flex";
+    } else {
+        badge.style.display = "none";
+    }
+}
+
+function updateChatApiActiveDot() {
+    var dot = document.getElementById("chatApiActiveDot");
+    if (!dot) return;
+    if (loginMode !== "personal" || !userEmail || !currentChat) {
+        dot.style.display = "none";
+        return;
+    }
+    var cid = chatIdByName[currentChat];
+    if (cid == null) {
+        dot.style.display = "none";
+        return;
+    }
+    var hasKey = (cachedApiKeys || []).some(function (k) {
+        return !k.revoked_at && k.scope === "chat" && Number(k.chat_id) === Number(cid);
+    });
+    dot.style.display = hasKey ? "inline-flex" : "none";
 }
 
 function closeChatApiKeyPopover() {
-    var pop = document.getElementById("chatApiKeyPopover");
-    var btn = document.getElementById("chatApiKeyPopoverBtn");
-    if (pop) {
-        pop.classList.remove("chat-api-key-popover--open");
-        pop.setAttribute("aria-hidden", "true");
-    }
-    if (btn) btn.setAttribute("aria-expanded", "false");
-    document.removeEventListener("click", closeChatApiKeyPopoverOnOutside);
-}
-
-function closeChatApiKeyPopoverOnOutside(e) {
-    var wrap = document.querySelector(".chat-api-key-toolbar-inner");
-    if (wrap && !wrap.contains(e.target)) {
-        closeChatApiKeyPopover();
-    }
+    // Removed per-chat API key popover; kept as no-op for existing callers.
 }
 
 function toggleChatApiKeyPopover(e) {
     if (e) e.stopPropagation();
-    var pop = document.getElementById("chatApiKeyPopover");
-    var btn = document.getElementById("chatApiKeyPopoverBtn");
-    if (!pop || !btn) return;
-    if (pop.classList.contains("chat-api-key-popover--open")) {
-        closeChatApiKeyPopover();
-        return;
-    }
-    closeChatDocsUploadPopover();
-    pop.classList.add("chat-api-key-popover--open");
-    pop.setAttribute("aria-hidden", "false");
-    btn.setAttribute("aria-expanded", "true");
-    setTimeout(function () {
-        document.addEventListener("click", closeChatApiKeyPopoverOnOutside);
-    }, 0);
+    openApiKeysModal();
 }
 
 function closeChatDocsUploadPopover() {
@@ -1509,122 +1784,198 @@ async function refreshApiKeys() {
         if (data.warning) console.warn(data.warning);
         renderGlobalApiKeysList();
         renderChatApiKeysList();
+        _persistCurrentWorkspaceCache();
     } catch (e) {
         console.error("refreshApiKeys", e);
     }
 }
 
-function renderGlobalApiKeysList() {
-    var ul = document.getElementById("globalApiKeysList");
+function getChatNameById(cid) {
+    if (cid == null) return "";
+    var target = Number(cid);
+    var names = Object.keys(chatIdByName || {});
+    for (var i = 0; i < names.length; i++) {
+        if (Number(chatIdByName[names[i]]) === target) return names[i];
+    }
+    return "Chat #" + cid;
+}
+
+function populateApiKeyScopeOptions() {
+    var sel = document.getElementById("apiKeyScopeSelect");
+    if (!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = "";
+
+    var optGlobal = document.createElement("option");
+    optGlobal.value = "__global__";
+    optGlobal.textContent = "Global Documents (all global PDFs)";
+    sel.appendChild(optGlobal);
+
+    var seen = {};
+    var chatNames = [];
+    Object.keys(chatIdByName || {}).forEach(function (name) {
+        if (name && !seen[name]) {
+            seen[name] = 1;
+            chatNames.push(name);
+        }
+    });
+    var listItems = document.querySelectorAll("#chatList li[data-chat]");
+    listItems.forEach(function (li) {
+        var nm = li.getAttribute("data-chat");
+        if (nm && !seen[nm]) {
+            seen[nm] = 1;
+            chatNames.push(nm);
+        }
+    });
+
+    chatNames.forEach(function (name) {
+        var opt = document.createElement("option");
+        opt.value = name;
+        opt.textContent = "Chat: " + name;
+        sel.appendChild(opt);
+    });
+
+    if (prev && Array.prototype.some.call(sel.options, function (o) { return o.value === prev; })) {
+        sel.value = prev;
+    } else if (currentChat && seen[currentChat]) {
+        sel.value = currentChat;
+    } else {
+        sel.value = "__global__";
+    }
+}
+
+function openApiKeysModal() {
+    if (!userEmail || loginMode !== "personal") {
+        toast("Please sign in with a Personal account to manage API keys.", "info");
+        return;
+    }
+    window.location.href = "/api-keys";
+}
+
+function closeApiKeysModal() {
+    var modal = document.getElementById("apiKeysModal");
+    if (!modal) return;
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+}
+
+function renderUnifiedApiKeys() {
+    updateSidebarApiKeysBadge();
+    updateChatApiActiveDot();
+    var ul = document.getElementById("unifiedApiKeysList");
     if (!ul) return;
     ul.innerHTML = "";
-    cachedApiKeys.filter(function (k) { return k.scope === "global"; }).forEach(function (k) {
+    var keys = cachedApiKeys || [];
+    if (!keys.length) {
+        var empty = document.createElement("li");
+        empty.className = "apikeys-empty";
+        empty.textContent = "No API keys created yet. Select Global Documents or a chat above to create one.";
+        ul.appendChild(empty);
+        return;
+    }
+    keys.forEach(function (k) {
         var li = document.createElement("li");
-        var span = document.createElement("span");
-        span.className = "api-key-meta";
-        span.textContent = (k.label || "—") + " · " + (k.key_hint || "••••");
-        li.appendChild(span);
+        li.className = "apikeys-item";
+
+        var info = document.createElement("div");
+        info.className = "apikeys-item-info";
+
+        var scopeBadge = document.createElement("span");
+        var isGlobal = k.scope === "global";
+        scopeBadge.className = "apikeys-scope-badge " + (isGlobal ? "apikeys-scope-badge--global" : "apikeys-scope-badge--chat");
+        scopeBadge.textContent = isGlobal ? "Global Documents" : ("Chat: " + getChatNameById(k.chat_id));
+
+        var meta = document.createElement("span");
+        meta.className = "apikeys-item-meta";
+        meta.textContent = (k.label ? k.label + " · " : "") + (k.key_hint || "dm_••••");
+
+        info.appendChild(scopeBadge);
+        info.appendChild(meta);
+
         var btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "api-keys-revoke";
+        btn.className = "api-keys-revoke apikeys-revoke-btn";
         btn.textContent = "Revoke";
         btn.onclick = function () { revokeApiKey(k.id); };
+
+        li.appendChild(info);
         li.appendChild(btn);
         ul.appendChild(li);
     });
+}
+
+function renderGlobalApiKeysList() {
+    renderUnifiedApiKeys();
 }
 
 function renderChatApiKeysList() {
-    var ul = document.getElementById("chatApiKeysList");
-    if (!ul) return;
-    ul.innerHTML = "";
-    if (!currentChat) return;
-    var cid = chatIdByName[currentChat];
-    if (cid == null) {
-        var miss = document.createElement("li");
-        miss.className = "api-keys-li-muted";
-        miss.style.color = "#94a3b8";
-        miss.textContent = "Chat id not loaded — switch chat or refresh the page.";
-        ul.appendChild(miss);
-        return;
+    updateChatApiActiveDot();
+    var modal = document.getElementById("apiKeysModal");
+    if (modal && modal.classList.contains("is-open")) {
+        populateApiKeyScopeOptions();
+        renderUnifiedApiKeys();
     }
-    cachedApiKeys.filter(function (k) { return k.scope === "chat" && Number(k.chat_id) === Number(cid); }).forEach(function (k) {
-        var li = document.createElement("li");
-        var span = document.createElement("span");
-        span.className = "api-key-meta";
-        span.textContent = (k.label || "—") + " · " + (k.key_hint || "••••");
-        li.appendChild(span);
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "api-keys-revoke";
-        btn.textContent = "Revoke";
-        btn.onclick = function () { revokeApiKey(k.id); };
-        li.appendChild(btn);
-        ul.appendChild(li);
-    });
 }
 
-async function createGlobalApiKey() {
+async function createUnifiedApiKey() {
     if (!userEmail || loginMode !== "personal") return;
-    var labelIn = document.getElementById("globalApiKeyLabel");
+    var sel = document.getElementById("apiKeyScopeSelect");
+    var labelIn = document.getElementById("apiKeyLabelInput");
+    var revealBox = document.getElementById("unifiedApiKeyReveal");
+    var revealCode = document.getElementById("unifiedApiKeyRevealCode");
+    var createBtn = document.getElementById("unifiedApiKeyCreateBtn");
+
+    var scopeVal = sel ? sel.value : "__global__";
+    var isGlobal = scopeVal === "__global__";
     var label = labelIn ? labelIn.value.trim() : "";
-    var reveal = document.getElementById("globalApiKeyReveal");
+
+    var payload = isGlobal
+        ? { email: userEmail, scope: "global", label: label || null }
+        : { email: userEmail, scope: "chat", chat_name: scopeVal, label: label || null };
+
+    if (createBtn) {
+        createBtn.disabled = true;
+        createBtn.textContent = "Creating...";
+    }
     try {
         var res = await fetch(API_BASE + "/api-keys/create", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email: userEmail, scope: "global", label: label || null })
+            body: JSON.stringify(payload)
         });
         var data = await res.json().catch(function () { return {}; });
         if (!res.ok) {
             toast((data.detail && (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail))) || "Could not create key", "error");
             return;
         }
-        if (reveal) {
-            reveal.style.display = "block";
-            reveal.textContent = "Save this key now (shown once): " + (data.api_key || "");
+        if (revealBox && revealCode) {
+            revealCode.textContent = data.api_key || "";
+            revealBox.style.display = "block";
         }
         if (labelIn) labelIn.value = "";
+        if (!isGlobal && scopeVal) _emptyChats.remove(scopeVal);
         await refreshApiKeys();
-        toast("Global API key created.", "success");
+        toast(isGlobal ? "Global API key created." : ("API key created for " + scopeVal + "."), "success");
     } catch (e) {
         console.error(e);
         toast("Could not create API key.", "error");
+    } finally {
+        if (createBtn) {
+            createBtn.disabled = false;
+            createBtn.textContent = "Create API key";
+        }
     }
 }
 
-async function createChatApiKey() {
-    if (!userEmail || !currentChat || loginMode !== "personal") return;
-    var labelIn = document.getElementById("chatApiKeyLabel");
-    var label = labelIn ? labelIn.value.trim() : "";
-    var reveal = document.getElementById("chatApiKeyReveal");
-    try {
-        var res = await fetch(API_BASE + "/api-keys/create", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                email: userEmail,
-                scope: "chat",
-                chat_name: currentChat,
-                label: label || null
-            })
+function copyRevealedApiKey() {
+    var code = document.getElementById("unifiedApiKeyRevealCode");
+    if (!code || !code.textContent) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code.textContent).then(function () {
+            toast("API key copied to clipboard.", "success");
+        }).catch(function () {
+            toast("Copy failed — select and copy manually.", "warning");
         });
-        var data = await res.json().catch(function () { return {}; });
-        if (!res.ok) {
-            toast((data.detail && (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail))) || "Could not create key", "error");
-            return;
-        }
-        if (reveal) {
-            reveal.style.display = "block";
-            reveal.textContent = "Save this key now (shown once): " + (data.api_key || "");
-        }
-        if (labelIn) labelIn.value = "";
-        if (currentChat) _emptyChats.remove(currentChat);
-        await refreshApiKeys();
-        toast("Chat API key created.", "success");
-    } catch (e) {
-        console.error(e);
-        toast("Could not create API key.", "error");
     }
 }
 
@@ -1711,6 +2062,7 @@ async function uploadChatDoc() {
         chatDocuments[currentChat].push({ id: data.document_id, name: file.name, file: file, has_preview: true });
         _emptyChats.remove(currentChat);
         renderChatDocs();
+        _persistCurrentWorkspaceCache();
         fileInput.value = "";
         if (data.message) toast(data.message, "success");
     } catch (err) {
@@ -1799,6 +2151,7 @@ async function removeGlobalDoc(docId) {
     }
     globalDocuments = globalDocuments.filter(function (d) { return d.id !== docId; });
     renderGlobalDocs();
+    _persistCurrentWorkspaceCache();
     toast("Document removed.", "success");
 }
 
@@ -1942,6 +2295,7 @@ async function removeChatDoc(docId) {
     }
     chatDocuments[currentChat] = (chatDocuments[currentChat] || []).filter(function (d) { return d.id !== docId; });
     renderChatDocs();
+    _persistCurrentWorkspaceCache();
     toast("Document removed from chat.", "success");
 }
 
@@ -1955,6 +2309,13 @@ function showStartView() {
 function showChatView() {
     var container = document.getElementById("chatContainer");
     if (container) container.classList.add("has-messages");
+}
+
+function useQuickPrompt(btn) {
+    var input = document.getElementById("messageInput");
+    if (!input || !btn) return;
+    input.value = (btn.textContent || "").trim();
+    input.focus();
 }
 
 (function setupEnterToSend() {
@@ -2034,7 +2395,7 @@ async function sendMessage() {
             scrollChatToBottomSmooth();
         });
     }
-    addTypingIndicator();
+    addTypingIndicator(message);
 
     fetch(API_BASE + "/chat/stream", {
         method: "POST",
@@ -2086,31 +2447,288 @@ async function sendMessage() {
     });
 }
 
-function addTypingIndicator() {
+var _typingTimer = null;
+var _lastThinkingKey = "";
+
+function getUploadedDocCountForStatus() {
+    try {
+        var emp = document.getElementById("companyDocCountEmployee");
+        if (emp && emp.style.display !== "none") {
+            var mEmp = (emp.textContent || "").match(/\d+/);
+            if (mEmp) return parseInt(mEmp[0], 10) || 0;
+        }
+        var toggleBtn = document.querySelector(".doc-toggle-btn, #docsToggleBtn");
+        if (toggleBtn) {
+            var m = (toggleBtn.textContent || "").match(/(\d+)/);
+            if (m) return parseInt(m[1], 10) || 0;
+        }
+        var list = document.getElementById("docsList");
+        if (list) return list.querySelectorAll(".doc-item, li").length;
+    } catch (e) {}
+    return 0;
+}
+
+function extractPromptTopic(promptText) {
+    var clean = String(promptText || "")
+        .toLowerCase()
+        .replace(/[^\w\s'-]/g, " ")
+        .trim();
+    if (!clean) return "";
+    var stop = {
+        a: 1, an: 1, the: 1, is: 1, are: 1, was: 1, were: 1, be: 1, been: 1,
+        am: 1, do: 1, does: 1, did: 1, can: 1, could: 1, would: 1, should: 1,
+        will: 1, what: 1, which: 1, who: 1, whom: 1, whose: 1, when: 1, where: 1,
+        why: 1, how: 1, tell: 1, me: 1, my: 1, our: 1, your: 1, please: 1,
+        plz: 1, check: 1, again: 1, give: 1, show: 1, find: 1, search: 1,
+        explain: 1, about: 1, in: 1, on: 1, at: 1, for: 1, to: 1, of: 1,
+        from: 1, with: 1, by: 1, and: 1, or: 1, it: 1, this: 1, that: 1,
+        these: 1, those: 1, i: 1, we: 1, you: 1, they: 1, he: 1, she: 1,
+        hi: 1, hello: 1, hey: 1, hyy: 1, doc: 1, docs: 1, document: 1,
+        documents: 1, pdf: 1, pdfs: 1, file: 1, files: 1, summarize: 1,
+        summary: 1, compare: 1, difference: 1, versus: 1, between: 1
+    };
+    var seen = {};
+    var words = clean.split(/\s+/).filter(function (w) {
+        if (w.length <= 2 || stop[w] || seen[w]) return false;
+        seen[w] = 1;
+        return true;
+    });
+    if (!words.length) return "";
+    var topic = words.slice(0, 3).join(" ");
+    if (topic.length > 26) topic = topic.slice(0, 24).trim() + "…";
+    return topic;
+}
+
+function pickNonRepeating(options) {
+    if (!options || !options.length) return "";
+    if (options.length === 1) return options[0];
+    var idx = Math.floor(Math.random() * options.length);
+    if (options[idx] === _lastThinkingKey) {
+        idx = (idx + 1) % options.length;
+    }
+    _lastThinkingKey = options[idx];
+    return options[idx];
+}
+
+function buildThinkingSteps(promptText) {
+    var raw = String(promptText || "").trim();
+    var lower = raw.toLowerCase();
+    var docCount = getUploadedDocCountForStatus();
+    var hasDocs = docCount > 0;
+    var topic = extractPromptTopic(raw);
+    var topicQuoted = topic ? ' "' + topic + '"' : "";
+
+    if (/^(hi|hii|hyy|hello|hey|yo|sup|good\s+(morning|afternoon|evening)|thanks|thank you|ok|okay)[!.\s]*$/i.test(raw)) {
+        return [
+            pickNonRepeating(["Thinking…", "Reading your message…"]),
+            "Preparing reply…"
+        ];
+    }
+
+    if (/\b(again|recheck|re-check|double check|verify|confirm|retry)\b/i.test(lower)) {
+        return [
+            pickNonRepeating([
+                "Re-checking your request…",
+                "Reviewing previous context…"
+            ]),
+            hasDocs
+                ? (topic ? "Re-scanning documents for" + topicQuoted + "…" : "Cross-checking uploaded documents…")
+                : "Double-checking details" + topicQuoted + "…",
+            pickNonRepeating([
+                "Verifying findings…",
+                "Confirming accuracy…"
+            ]),
+            "Preparing updated response…"
+        ];
+    }
+
+    if (/\b(summariz\w*|summary|overview|tl;dr|tldr|key points|highlights|brief)\b/i.test(lower)) {
+        return [
+            hasDocs ? "Scanning document sections…" : "Analyzing your request…",
+            topic ? "Extracting key points on" + topicQuoted + "…" : "Identifying main takeaways…",
+            pickNonRepeating([
+                "Synthesizing summary…",
+                "Organizing highlights…"
+            ]),
+            "Polishing overview…"
+        ];
+    }
+
+    if (/\b(compare|difference|differ|vs\.?|versus|between|contrast)\b/i.test(lower)) {
+        return [
+            hasDocs ? "Locating relevant sections…" : "Analyzing comparison criteria…",
+            topic ? "Comparing details for" + topicQuoted + "…" : "Evaluating key differences…",
+            "Structuring comparison…",
+            "Finalizing answer…"
+        ];
+    }
+
+    if (/\b(code|error|bug|exception|api|function|script|sql|python|javascript|json|fix)\b/i.test(lower)) {
+        return [
+            pickNonRepeating([
+                "Analyzing technical query…",
+                "Inspecting problem details…"
+            ]),
+            topic ? "Checking references for" + topicQuoted + "…" : (hasDocs ? "Scanning technical docs…" : "Evaluating logic…"),
+            "Drafting solution…"
+        ];
+    }
+
+    if (hasDocs) {
+        return [
+            pickNonRepeating([
+                "Checking " + docCount + (docCount === 1 ? " document…" : " documents…"),
+                "Scanning uploaded documents…",
+                "Searching document index…"
+            ]),
+            topic
+                ? pickNonRepeating([
+                    "Searching for" + topicQuoted + "…",
+                    "Matching passages on" + topicQuoted + "…",
+                    "Reading sections about" + topicQuoted + "…"
+                ])
+                : pickNonRepeating([
+                    "Retrieving relevant passages…",
+                    "Cross-referencing key sections…"
+                ]),
+            pickNonRepeating([
+                "Synthesizing answer…",
+                "Drafting grounded response…"
+            ])
+        ];
+    }
+
+    return [
+        pickNonRepeating([
+            "Understanding your question…",
+            "Analyzing prompt…"
+        ]),
+        topic
+            ? pickNonRepeating([
+                "Exploring" + topicQuoted + "…",
+                "Gathering context on" + topicQuoted + "…"
+            ])
+            : "Checking context…",
+        pickNonRepeating([
+            "Formulating response…",
+            "Drafting answer…"
+        ])
+    ];
+}
+
+function addTypingIndicator(promptText) {
+    removeTypingIndicator();
     var chatArea = document.getElementById("chatArea");
     if (!chatArea) return;
+    var steps = buildThinkingSteps(promptText);
+    var stepIdx = 0;
+
     var wrapper = document.createElement("div");
     wrapper.className = "typing-indicator-wrapper message-row message-row--assistant";
     wrapper.setAttribute("data-typing", "1");
     wrapper.style.display = "flex";
     wrapper.style.alignItems = "flex-start";
     wrapper.style.marginBottom = "10px";
+
     var avatar = document.createElement("img");
     avatar.className = "message-avatar message-avatar--bot";
     avatar.src = BOT_AVATAR_URL;
     avatar.alt = "DocuMind";
+
     var messageDiv = document.createElement("div");
     messageDiv.className = "message bot typing-indicator";
-    messageDiv.innerText = "typing...";
+    messageDiv.setAttribute("aria-label", "DocuMind is thinking");
+
+    var dotsSpan = document.createElement("span");
+    dotsSpan.className = "typing-dots";
+    dotsSpan.setAttribute("aria-hidden", "true");
+    dotsSpan.innerHTML = "<span></span><span></span><span></span>";
+
+    var statusSpan = document.createElement("span");
+    statusSpan.className = "typing-status-text";
+    statusSpan.textContent = steps[0] || "Thinking…";
+
+    messageDiv.appendChild(dotsSpan);
+    messageDiv.appendChild(statusSpan);
     wrapper.appendChild(avatar);
     wrapper.appendChild(messageDiv);
     chatArea.appendChild(wrapper);
     scrollChatToBottomSmooth();
+
+    if (steps.length > 1) {
+        _typingTimer = setInterval(function () {
+            if (!document.body.contains(statusSpan)) {
+                clearInterval(_typingTimer);
+                _typingTimer = null;
+                return;
+            }
+            stepIdx = (stepIdx + 1) % steps.length;
+            statusSpan.classList.add("is-swapping");
+            setTimeout(function () {
+                if (!document.body.contains(statusSpan)) return;
+                statusSpan.textContent = steps[stepIdx];
+                statusSpan.classList.remove("is-swapping");
+            }, 140);
+        }, 1550);
+    }
 }
 
 function removeTypingIndicator() {
+    if (_typingTimer) {
+        clearInterval(_typingTimer);
+        _typingTimer = null;
+    }
     var el = document.querySelector(".typing-indicator-wrapper");
     if (el) el.remove();
+}
+
+/** XSS-safe lightweight markdown formatter for assistant responses. */
+function formatChatMarkdown(raw) {
+    var text = String(raw == null ? "" : raw).replace(/\r\n/g, "\n");
+    var codeBlocks = [];
+    text = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_, lang, code) {
+        var idx = codeBlocks.length;
+        codeBlocks.push('<pre class="msg-code-block"><code>' + escapeHtml(code.replace(/\n$/, "")) + "</code></pre>");
+        return "\x00CB" + idx + "\x00";
+    });
+
+    var inlineCodes = [];
+    text = text.replace(/`([^`\n]+)`/g, function (_, code) {
+        var idx = inlineCodes.length;
+        inlineCodes.push('<code class="msg-inline-code">' + escapeHtml(code) + "</code>");
+        return "\x00IC" + idx + "\x00";
+    });
+
+    var escaped = escapeHtml(text);
+    escaped = escaped.replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+    escaped = escaped.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+
+    var lines = escaped.split("\n");
+    var out = [];
+    var inList = false;
+    for (var i = 0; i < lines.length; i++) {
+        var line = lines[i];
+        var bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+        if (bullet) {
+            if (!inList) { out.push('<ul class="msg-list">'); inList = true; }
+            out.push("<li>" + bullet[1] + "</li>");
+        } else {
+            if (inList) { out.push("</ul>"); inList = false; }
+            if (line.match(/^\s*#{1,3}\s+(.*)$/)) {
+                out.push('<div class="msg-heading">' + line.replace(/^\s*#{1,3}\s+/, "") + "</div>");
+            } else if (line.trim() === "") {
+                out.push('<div class="msg-spacer"></div>');
+            } else {
+                out.push(line + "<br>");
+            }
+        }
+    }
+    if (inList) out.push("</ul>");
+
+    var html = out.join("").replace(/(<br>)+$/, "");
+    html = html.replace(/\x00IC(\d+)\x00/g, function (_, idx) { return inlineCodes[Number(idx)] || ""; });
+    html = html.replace(/\x00CB(\d+)\x00/g, function (_, idx) { return codeBlocks[Number(idx)] || ""; });
+    return html;
 }
 
 /** Empty bot bubble for SSE chunks (same layout as addMessage role bot). */
@@ -2151,6 +2769,8 @@ function createStreamingBotMessage(opts) {
             finalized = true;
             if (voice) {
                 messageDiv.innerText = "\u00ab" + fullText.trim() + "\u00bb";
+            } else if (fullText.trim()) {
+                messageDiv.innerHTML = formatChatMarkdown(fullText);
             }
         },
         getText: function () {
@@ -2270,10 +2890,19 @@ function buildMessageNode(text, role, opts) {
     wrapper.style.alignItems = "flex-start";
     wrapper.style.marginBottom = "10px";
 
+    var roleClass = (role === "user") ? "user" : "bot";
     var messageDiv = document.createElement("div");
-    messageDiv.className = "message " + role;
+    messageDiv.className = "message " + roleClass;
     if (voice) messageDiv.classList.add("message--voice");
-    messageDiv.innerText = displayText;
+    if (roleClass === "bot") {
+        if (voice) {
+            messageDiv.innerText = displayText;
+        } else {
+            messageDiv.innerHTML = formatChatMarkdown(displayText);
+        }
+    } else {
+        messageDiv.innerText = displayText;
+    }
 
     if (role === "user") {
         wrapper.style.justifyContent = "flex-end";
@@ -2356,11 +2985,13 @@ async function uploadDocument() {
         if (loginMode === "personal" && data.message) {
             globalDocuments.push({ id: data.document_id, name: file.name, file: file, has_preview: true });
             renderGlobalDocs();
+            _persistCurrentWorkspaceCache();
         }
         if (loginMode === "company") {
             if (data.document_id != null) {
                 companyDocuments.push({ id: data.document_id, name: file.name, has_preview: true });
                 renderCompanyDocs();
+                _persistCurrentWorkspaceCache();
             }
             toast("Document uploaded and processed. Colleagues on your company domain can ask about it in chat.", "success");
         } else {
@@ -2635,6 +3266,7 @@ function googleLogin() {
     if (panel) panel.style.display = "block";
     renderChatDocs();
     refreshProfileFromServer();
+    showChatListLoader();
     claimGuestChatIfAny(email).then(function (claimed) {
     if (!claimed) loadUserData(email).catch(function (e) { console.error("Error loading user data after Google login", e); });
     // Restore pending message

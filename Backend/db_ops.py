@@ -124,7 +124,7 @@ def update_messages_display_id_batch(chat_id: int, display_id: str) -> None:
 
 
 def get_chats_by_user_id(user_id: int) -> list:
-    r = get_supabase().table("chats").select("*").eq("user_id", user_id).execute()
+    r = get_supabase().table("chats").select("id, name, user_id, display_id").eq("user_id", user_id).order("id", desc=False).execute()
     return r.data or []
 
 
@@ -233,6 +233,12 @@ def get_documents_global(user_id: int) -> list:
 
 def get_documents_by_chat(user_id: int, chat_id: int) -> list:
     r = get_supabase().table("documents").select("*").eq("user_id", user_id).eq("chat_id", chat_id).execute()
+    return r.data or []
+
+
+def get_documents_by_user(user_id: int) -> list:
+    """Return all personal/global and chat-scoped documents for a user in one query."""
+    r = get_supabase().table("documents").select("id, name, file_path, chat_id, company_id, display_id").eq("user_id", user_id).execute()
     return r.data or []
 
 
@@ -349,7 +355,6 @@ def list_user_api_keys(user_id: int) -> list:
         .table("user_api_keys")
         .select("id, user_id, scope, chat_id, lookup_id, label, created_at, revoked_at")
         .eq("user_id", user_id)
-        .is_("revoked_at", "null")
         .order("id", desc=True)
         .execute()
     )

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#1f2937">
+    <meta name="theme-color" content="#0f172a">
     <meta name="description" content="DocuMind AI — free AI PDF chat and AI document assistant by Parshant Yadav. Upload PDFs, ask questions in natural language, get instant answers from your files using RAG. Chat with PDF for study, work and team knowledge.">
     <meta name="keywords" content="DocuMind, Documind, DocuMind AI, Documind AI, documind ai pdf chat, AI PDF chat, chat with PDF, AI document assistant, document chat AI, RAG, document Q&amp;A, PDF AI, ask PDF questions, Parshant Yadav, parshantyadav DocuMind">
     <meta name="author" content="Parshant Yadav">
@@ -45,7 +45,7 @@
     <title>DocuMind AI — Chat with your PDFs · AI Document Assistant</title>
     <link rel="icon" type="image/png" href="/static/favicon.png?v=4" sizes="32x32">
     <link rel="apple-touch-icon" href="/static/favicon.png?v=4">
-    <link rel="stylesheet" href="/static/style.css?v=3">
+    <link rel="stylesheet" href="/static/style.css?v=10">
 </head>
 <body>
 
@@ -86,11 +86,22 @@
     <!-- SIDEBAR -->
     <div class="sidebar" id="sidebar">
 
+        <div class="sidebar-brand">
+            <a href="/" class="sidebar-brand-link" aria-label="DocuMind Home">
+                <img src="/static/bot-avtar.png?v=1" alt="DocuMind" class="sidebar-brand-logo" width="28" height="28">
+                <span class="sidebar-brand-name">DocuMind</span>
+                <span class="sidebar-brand-badge">AI</span>
+            </a>
+        </div>
+
         <!-- PROFILE SECTION -->
         <div id="authSection" class="profile-section">
             <div class="sidebar-mobile-top">
                 <div class="sidebar-mobile-auth">
-                    <button id="loginBtn" class="login-btn" onclick="openLoginPopup()">Login</button>
+                    <button id="loginBtn" class="login-btn" onclick="openLoginPopup()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        <span>Sign in</span>
+                    </button>
                     <div id="profileBox" class="profile-box" style="display: none;">
                 <button type="button" class="profile-trigger" id="profileTrigger" onclick="toggleProfileDropdown(event)" aria-haspopup="true" aria-expanded="false">
                     <img id="profilePhoto" src="https://api.dicebear.com/7.x/avataaars/svg?seed=default" alt="Profile" class="profile-img">
@@ -118,30 +129,35 @@
             </div>
         </div>
 
-        <div class="sidebar-top-links">
-            <a href="/how-it-works" class="sidebar-how-link">How it works?</a>
-        </div>
+        <button type="button" class="sidebar-new-chat-btn" onclick="createChat()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>New Chat</span>
+        </button>
 
-        <h3>DocuMind</h3>
-        <button onclick="createChat()">+ New Chat</button>
-
-        <div class="section">
+        <div class="section sidebar-chats-section">
             <h4>Chats</h4>
-            <ul id="chatList"></ul>
+            <ul id="chatList" class="chat-list"></ul>
         </div>
 
         <!-- Admin: Database (only for admin users) -->
         <div id="adminSection" class="section" style="display: none;">
             <h4>Admin</h4>
-            <button type="button" id="adminDatabaseBtn" class="admin-db-btn" onclick="openDatabaseView()">Database</button>
+            <button type="button" id="adminDatabaseBtn" class="admin-db-btn" onclick="openDatabaseView()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                <span>Database</span>
+            </button>
         </div>
 
         <!-- Documents: Global (personal) or Company (company login) -->
         <div id="documentSection">
             <div class="section documents-block">
                 <h4 id="documentSectionTitle">Global Documents</h4>
-                <div id="documentUploadWrap">
-                                            <input type="file" id="globalUpload" accept=".pdf,application/pdf" onclick="checkLoginBeforeUpload(event)" onchange="uploadDocument()">
+                <div id="documentUploadWrap" class="sidebar-upload-wrap">
+                    <label for="globalUpload" class="sidebar-upload-label">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <span>Upload PDF</span>
+                    </label>
+                    <input type="file" id="globalUpload" class="sr-only-file-input" accept=".pdf,application/pdf" onclick="checkLoginBeforeUpload(event)" onchange="uploadDocument()">
                 </div>
                 <div id="globalDocsBlock">
                     <button type="button" class="documents-toggle" id="globalDocsToggle" onclick="toggleGlobalDocsList()">Documents uploaded 0</button>
@@ -158,20 +174,25 @@
                 </div>
                 <p id="companyDocCountEmployee" class="company-doc-hint company-doc-count-employee" style="display: none;"></p>
                 <p id="companyDocHintEmployee" class="company-doc-hint" style="display: none;">Only HR (hr@yourcompany) can upload documents. You can ask questions in chat to get details from the documents HR has uploaded.</p>
-                <div id="globalApiKeysSection" class="api-keys-section" style="display: none;">
-                    <h4 class="api-keys-title">API keys (global documents)</h4>
-                    <p class="api-keys-desc">Embed in your site; answers use only documents uploaded here (global), not chat-specific files. Optional <code>voice: true</code> on the REST API for speech UIs — see <a href="/how-it-works#api-voice">how it works</a>.</p>
-                    <div class="api-keys-actions">
-                        <input type="text" id="globalApiKeyLabel" class="api-keys-input" placeholder="nickname (optional)" maxlength="80">
-                        <button type="button" class="api-keys-btn" id="globalApiKeyCreateBtn" onclick="createGlobalApiKey()">Create key</button>
-                    </div>
-                    <div class="api-keys-contact-wrap">
-                        <a href="/contact" class="sidebar-how-link">Contact us</a>
-                    </div>
-                    <p id="globalApiKeyReveal" class="api-keys-reveal" style="display: none;" aria-live="polite"></p>
-                    <ul id="globalApiKeysList" class="api-keys-list"></ul>
-                </div>
             </div>
+        </div>
+
+        <!-- API Keys (personal mode only) -->
+        <div id="sidebarApiKeysSection" class="section" style="display: none;">
+            <h4>Developer</h4>
+            <a href="/api-keys" id="sidebarApiKeysBtn" class="admin-db-btn" style="text-decoration: none;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="16" r="3"/><path d="M11 16h9M11 16l2.5-2.5M20 16v-3.5l-2-2"/></svg>
+                <span>API Keys</span>
+                <span id="sidebarApiKeysCountBadge" class="sidebar-api-badge" style="display: none;">0</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer-nav">
+            <a href="/how-it-works" class="sidebar-how-link">How it works</a>
+            <span class="sidebar-footer-sep" aria-hidden="true">·</span>
+            <a href="/blog" class="sidebar-how-link">Blog</a>
+            <span class="sidebar-footer-sep" aria-hidden="true">·</span>
+            <a href="/contact" class="sidebar-how-link">Contact</a>
         </div>
 
     </div>
@@ -199,26 +220,22 @@
                             <div class="chat-docs-main">
                                 <div class="chat-docs-upload-toolbar-inner">
                                     <button type="button" class="chat-docs-upload-trigger" id="chatDocsUploadPopoverBtn" onclick="toggleChatDocsUploadPopover(event)" aria-expanded="false" aria-haspopup="true" aria-controls="chatDocsUploadPopover" title="Document upload" aria-label="Document upload"><svg class="chat-header-btn-icon chat-header-btn-icon--doc chat-header-btn-icon-desktop" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="18" x2="12" y2="11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="9 14 12 11 15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="chat-header-btn-icon chat-header-btn-icon--doc chat-header-btn-icon--mobile" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14 2 14 8 20 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="18" x2="12" y2="11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="9 14 12 11 15 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="chat-docs-upload-label chat-header-label-desktop">Document upload</span><span class="chat-header-label-mobile">Upload</span></button>
+                                    <span id="chatApiActiveDot" class="chat-api-active-dot" style="display: none;" tabindex="0" role="status" aria-label="API key active for this chat">
+                                        <span class="chat-api-active-dot-circle" aria-hidden="true"></span>
+                                        <span class="chat-api-active-tooltip" role="tooltip">
+                                            <strong>Chat API is active</strong><br>
+                                            Any document you upload or delete here updates your API memory live.
+                                        </span>
+                                    </span>
                                     <div id="chatDocsUploadPopover" class="chat-docs-upload-popover" role="dialog" aria-labelledby="chatDocsUploadPopoverHeading" aria-hidden="true">
                                         <h4 class="chat-docs-panel-title" id="chatDocsUploadPopoverHeading">Chat Documents</h4>
-                                                <input type="file" id="chatUpload" accept=".pdf,application/pdf" onclick="checkLoginBeforeUpload(event)" onchange="uploadChatDoc()" class="chat-docs-upload">
+                                        <label for="chatUpload" class="popover-upload-label">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                            <span>Choose PDF to attach</span>
+                                        </label>
+                                        <input type="file" id="chatUpload" accept=".pdf,application/pdf" onclick="checkLoginBeforeUpload(event)" onchange="uploadChatDoc()" class="chat-docs-upload sr-only-file-input">
                                         <button type="button" class="documents-toggle chat-docs-toggle" id="chatDocsToggle" onclick="toggleChatDocsList()">Documents uploaded 0</button>
                                         <ul id="chatDocs" class="chat-docs-list doc-list doc-list-collapsed"></ul>
-                                    </div>
-                                </div>
-                            </div>
-                            <div id="chatApiKeyToolbar" class="chat-api-key-toolbar" style="display: none;">
-                                <div class="chat-api-key-toolbar-inner">
-                                    <button type="button" class="chat-api-key-trigger" id="chatApiKeyPopoverBtn" onclick="toggleChatApiKeyPopover(event)" aria-expanded="false" aria-haspopup="true" aria-controls="chatApiKeyPopover" title="Create API key" aria-label="Create API key"><svg class="chat-header-btn-icon chat-header-btn-icon--key chat-header-btn-icon-desktop" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="8" cy="16" r="3" stroke="currentColor" stroke-width="2"/><path d="M11 16h9M11 16l2.5-2.5M20 16v-3.5l-2-2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="chat-api-key-label chat-header-label-desktop">Create API key</span><span class="chat-header-label-mobile">API key <span class="chat-header-api-emoji-mobile" aria-hidden="true">🗝️</span></span></button>
-                                    <div id="chatApiKeyPopover" class="chat-api-key-popover" role="dialog" aria-labelledby="chatApiKeyPopoverHeading" aria-hidden="true">
-                                        <p id="chatApiKeyPopoverHeading" class="api-keys-title">Create API key</p>
-                                        <p class="api-keys-desc">Answers only use PDFs uploaded in this chat. Optional API field <code>voice: true</code> for voice-style transcripts — <a href="/how-it-works#api-voice">docs</a>.</p>
-                                        <div class="api-keys-actions">
-                                            <input type="text" id="chatApiKeyLabel" class="api-keys-input" placeholder="nickname (optional)" maxlength="80">
-                                            <button type="button" class="api-keys-btn" id="chatApiKeyCreateBtn" onclick="createChatApiKey()">Create key</button>
-                                        </div>
-                                        <p id="chatApiKeyReveal" class="api-keys-reveal" style="display: none;" aria-live="polite"></p>
-                                        <ul id="chatApiKeysList" class="api-keys-list"></ul>
                                     </div>
                                 </div>
                             </div>
@@ -226,19 +243,30 @@
                     </div>
                 </div>
                 <div class="start-branding">
-                    <h1 class="start-branding-title">DocuMind</h1>
-                    <p class="start-branding-tagline">Ask DocuMind </p>
+                    <div class="start-hero-badge">
+                        <img src="/static/bot-avtar.png?v=1" alt="DocuMind" class="start-hero-logo" width="48" height="48">
+                    </div>
+                    <h1 class="start-branding-title">Ask anything about your documents</h1>
+                    <p class="start-branding-tagline">Upload PDFs in Global Documents or attach them to this chat — answers stay grounded in your files.</p>
+                    <div class="start-suggestions" aria-label="Example prompts">
+                        <button type="button" class="start-chip" onclick="useQuickPrompt(this)">Summarize my uploaded PDF</button>
+                        <button type="button" class="start-chip" onclick="useQuickPrompt(this)">Extract the key points</button>
+                        <button type="button" class="start-chip" onclick="useQuickPrompt(this)">Explain this in simple words</button>
+                    </div>
                 </div>
                 <div id="chatArea" class="chat-area"></div>
                 <p class="start-prompt" aria-hidden="true">Ask anything about your Documents</p>
                 <div class="input-box">
                     <input id="messageInput" placeholder="Ask DocuMind …" data-placeholder-desktop="Ask DocuMind …" data-placeholder-mobile="Ask a question…">
                     <button type="button" id="voiceModeBtn" class="voice-mode-btn" onclick="openVoiceMode()" title="Voice chat" aria-label="Voice chat">
-                        <svg class="voice-mode-btn__icon" width="22" height="22" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <svg class="voice-mode-btn__icon" width="20" height="20" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                             <path fill="#ffffff" fill-rule="evenodd" d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15a.97.97 0 0 0-.98-.85c-.61 0-1.09.54-1 1.14C5.65 16.55 8.56 19 12 19s6.35-2.45 6.91-6.86c.09-.6-.39-1.14-1-1.14zM11 22h2v-2h-2v2z"/>
                         </svg>
                     </button>
-                    <button type="button" onclick="sendMessage()">Send</button>
+                    <button type="button" class="send-btn" onclick="sendMessage()">
+                        <span class="send-btn-label">Send</span>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                    </button>
                 </div>
                 <div class="start-spacer" aria-hidden="true"></div>
                 <footer class="site-seo-footer" id="siteSeoFooter" role="contentinfo">
@@ -298,7 +326,7 @@
             <p class="login-popup-brand-line">Sign in to continue to your workspace</p>
         </div>
         <div class="login-popup-body">
-        <div id="loginStep1" class="login-popup-step">
+        <div id="loginStep1" class="login-popup-step" style="display: none;">
             <p class="login-popup-step-label">Choose how you want to sign in</p>
             <div class="login-popup-choices">
                 <button type="button" class="login-choice-card" onclick="showPersonalLogin()">
@@ -323,30 +351,38 @@
                 </button>
             </div>
         </div>
-        <div id="loginStep2" class="login-popup-step" style="display: none;">
-            <button type="button" class="popup-back-btn" onclick="showLoginStep1()">
-                <span class="popup-back-icon" aria-hidden="true">‹</span> Back
+        <div id="loginStep2" class="login-popup-step">
+            <button type="button" id="loginBackToPersonalBtn" class="popup-back-btn" onclick="showPersonalLogin()" style="display: none;">
+                <span class="popup-back-icon" aria-hidden="true">‹</span> Back to Personal sign in
             </button>
-            <h3 id="loginStep2Title" class="login-step2-heading">Personal sign in</h3>
-            <p class="login-step2-hint" id="loginStep2Hint">We’ll email you a one-time code — no password to remember.</p>
-            <label class="login-field-label" for="loginEmailInput">Email</label>
-            <input type="email" id="loginEmailInput" placeholder="you@example.com" class="login-popup-input" autocomplete="email">
-            <button type="button" id="loginEmailBtn" class="popup-email-login-btn">Send verification code</button>
+            <div id="loginEmailEntryWrap">
+                <h3 id="loginStep2Title" class="login-step2-heading" style="display: none;">Company sign in</h3>
+                <p class="login-step2-hint" id="loginStep2Hint" style="display: none;"></p>
+                <label class="login-field-label" for="loginEmailInput">Email</label>
+                <input type="email" id="loginEmailInput" placeholder="you@example.com" class="login-popup-input" autocomplete="email">
+                <button type="button" id="loginEmailBtn" class="popup-email-login-btn">Send verification code</button>
+                <div class="login-popup-or">
+                    <span class="login-popup-or-line"></span>
+                    <span class="login-popup-or-text">or continue with</span>
+                    <span class="login-popup-or-line"></span>
+                </div>
+                <button type="button" id="loginGoogleBtn" class="popup-google-btn" onclick="googleLoginFromPopup()">
+                    <span class="popup-google-icon" aria-hidden="true"><svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
+                    <span>Google</span>
+                </button>
+                <p id="loginCompanySwitchWrap" class="login-company-switch">
+                    Using a work account? <button type="button" class="login-switch-link" onclick="showCompanyLogin()">Sign in with Company</button>
+                </p>
+            </div>
             <div id="loginOtpSection" class="login-otp-section" style="display: none;">
-                <p class="login-otp-msg">Enter the 6-digit code we sent to your inbox.</p>
+                <p class="login-otp-msg" id="loginOtpSentMsg">Enter the 6-digit code we sent to your inbox.</p>
                 <label class="login-field-label" for="loginOtpInput">One-time code</label>
                 <input type="text" id="loginOtpInput" placeholder="• • • • • •" class="login-popup-input login-popup-input--otp" maxlength="6" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
                 <button type="button" id="loginVerifyOtpBtn" class="popup-email-login-btn">Verify &amp; sign in</button>
+                <p class="login-otp-spam-hint">
+                    Didn’t get the OTP? Check spam · <button type="button" id="loginResendOtpLink" class="login-switch-link" onclick="doSendOtp()">Resend</button>
+                </p>
             </div>
-            <div class="login-popup-or">
-                <span class="login-popup-or-line"></span>
-                <span class="login-popup-or-text">or continue with</span>
-                <span class="login-popup-or-line"></span>
-            </div>
-            <button type="button" id="loginGoogleBtn" class="popup-google-btn" onclick="googleLoginFromPopup()">
-                <span class="popup-google-icon" aria-hidden="true"><svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span>
-                <span>Google</span>
-            </button>
         </div>
         </div>
     </div>
@@ -451,6 +487,6 @@
     </div>
 </div>
 
-<script src="../static/script.js"></script>
+<script src="/static/script.js?v=11"></script>
 </body>
 </html>

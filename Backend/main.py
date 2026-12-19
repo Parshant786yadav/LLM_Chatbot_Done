@@ -809,6 +809,13 @@ def how_it_works(request: Request):
     return templates.TemplateResponse(request=request, name="how-it-works.html", context=ctx)
 
 
+@app.api_route("/api-keys", methods=["GET", "HEAD"], response_class=HTMLResponse)
+def api_keys_page(request: Request):
+    if request.method == "HEAD":
+        return Response(status_code=200)
+    return templates.TemplateResponse(request=request, name="api-keys.html", context={"request": request})
+
+
 @app.api_route("/contact", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def contact_page(request: Request):
     if request.method == "HEAD":
@@ -1669,6 +1676,10 @@ def _identity_reply(message: str) -> Optional[str]:
         "what's your name",
         "whats your name",
         "who are you",
+        "who are u",
+        "who are uh",
+        "who r u",
+        "who r uh",
         "what should i call you",
         "do you have a name",
         "what are you called",
@@ -1681,8 +1692,23 @@ def _identity_reply(message: str) -> Optional[str]:
         return "Parshant"
     if asks_name:
         return "DocuMind"
-    if t in ("name?", "name", "who are you?", "what's ur name", "whats ur name"):
+    if t in ("name?", "name", "who are you?", "who are uh?", "what's ur name", "whats ur name"):
         return "DocuMind"
+
+    # Strict exact-match fast-path for pure greetings / courtesy (never matches document questions)
+    t_clean = t.rstrip("!?., ")
+    if t_clean in ("hi", "hii", "hiii", "hy", "hyy", "hello", "helo", "hey", "heyy"):
+        return "Hi! I'm DocuMind. Upload a document or ask me anything about your files."
+    if t_clean in ("namaste", "namaskar"):
+        return "Namaste! I'm DocuMind. Upload a document or ask me anything about your files."
+    if t_clean in ("good morning", "good afternoon", "good evening"):
+        return "Hello! I'm DocuMind. How can I help you with your documents today?"
+    if t_clean in ("thanks", "thank you", "thank u", "thnx", "ty"):
+        return "You're welcome! Let me know if you need anything else from your documents."
+    if t_clean in ("bye", "goodbye", "alvida"):
+        return "Goodbye! Feel free to come back anytime."
+    if t_clean in ("ok", "okay"):
+        return "Got it! Ask me anytime when you're ready."
     return None
 
 
@@ -2038,6 +2064,7 @@ def _chat_sync(req: ChatRequest):
         is_voice = bool(getattr(req, "voice", False))
         saved_user_msg = _wrap_voice(req.message) if is_voice else req.message
         db_ops.add_message(chat["id"], "user", saved_user_msg, user.get("display_id"))
+        _schedule_message_cache_invalidate(user["id"], chat["id"])
 
         identity = _identity_reply(req.message)
         if identity is not None:
@@ -2082,6 +2109,7 @@ def _chat_stream_generator(req: ChatRequest) -> Iterator[bytes]:
         is_voice = bool(getattr(req, "voice", False))
         saved_user_msg = _wrap_voice(req.message) if is_voice else req.message
         db_ops.add_message(chat["id"], "user", saved_user_msg, user.get("display_id"))
+        _schedule_message_cache_invalidate(user["id"], chat["id"])
 
         identity = _identity_reply(req.message)
         if identity is not None:
@@ -2215,14 +2243,6 @@ def chat_stream_endpoint(req: ChatRequest):
 
         return StreamingResponse(no_key(), media_type="text/event-stream", headers=_SSE_HEADERS)
 
-    email = req.email or "guest"
-    user = db_ops.get_user_by_email(email)
-    if user:
-        chat_name = req.chat or "default"
-        chat = db_ops.get_chat_by_user_and_name(user["id"], chat_name)
-        if chat:
-            _schedule_message_cache_invalidate(user["id"], chat["id"])
-
     return StreamingResponse(_chat_stream_generator(req), media_type="text/event-stream", headers=_SSE_HEADERS)
 
 
@@ -2350,24 +2370,7 @@ def create_user_api_key(body: CreateUserApiKeyRequest):
     }
 
 
-@app.get("/api-keys/list")
-def list_user_api_keys_endpoint(email: str):
-    user = db_ops.get_user_by_email((email or "").strip().lower())
-    if not user or not _user_allowed_api_keys(user):
-        return {"keys": []}
-    try_ensure_user_api_keys_table()
-    try:
-        keys = db_ops.list_user_api_keys(user["id"])
-    except Exception as e:
-        err_str = str(e)
-        if is_missing_user_api_keys_table_error(err_str):
-            try_ensure_user_api_keys_table(reset=True)
-            try:
-                keys = db_ops.list_user_api_keys(user["id"])
-            except Exception:
-                return {"keys": [], "warning": detail_table_missing_help()}
-        else:
-            raise
+def _format_api_keys_for_response(keys: list) -> list[dict]:
     out = []
     for k in keys:
         lid = (k.get("lookup_id") or "") or ""
@@ -2379,9 +2382,38 @@ def list_user_api_keys_endpoint(email: str):
                 "chat_id": k.get("chat_id"),
                 "label": k.get("label"),
                 "created_at": k.get("created_at"),
+                "revoked_at": k.get("revoked_at"),
                 "key_hint": masked,
             }
         )
+    return out
+
+
+def _safe_list_user_api_keys(user: dict) -> tuple[list[dict], Optional[str]]:
+    if not user or not _user_allowed_api_keys(user):
+        return [], None
+    try_ensure_user_api_keys_table()
+    try:
+        keys = db_ops.list_user_api_keys(user["id"])
+    except Exception as e:
+        err_str = str(e)
+        if is_missing_user_api_keys_table_error(err_str):
+            try_ensure_user_api_keys_table(reset=True)
+            try:
+                keys = db_ops.list_user_api_keys(user["id"])
+            except Exception:
+                return [], detail_table_missing_help()
+        else:
+            raise
+    return _format_api_keys_for_response(keys), None
+
+
+@app.get("/api-keys/list")
+def list_user_api_keys_endpoint(email: str):
+    user = db_ops.get_user_by_email((email or "").strip().lower())
+    out, warning = _safe_list_user_api_keys(user)
+    if warning:
+        return {"keys": out, "warning": warning}
     return {"keys": out}
 
 
@@ -2829,6 +2861,173 @@ def get_user_info(email: str = ""):
         "is_admin": is_admin,
         "display_name": display_name,
         "profile_photo": user.get("profile_photo") or None,
+    }
+
+
+@app.get("/api/workspace")
+async def get_workspace(email: str = "", mode: str = "personal"):
+    """
+    Single-round-trip workspace bootstrap endpoint.
+    Returns user info, profile, chats, global/chat documents, and API keys
+    using parallel Supabase queries so sidebar history & workspace load fast.
+    """
+    clean_email = (email or "").strip()
+    norm_mode = (mode or "personal").strip().lower()
+    if not clean_email:
+        return {
+            "email": "",
+            "user_id": None,
+            "is_admin": False,
+            "display_name": "User",
+            "profile_photo": None,
+            "chats": [],
+            "global_documents": [],
+            "chat_documents": {},
+            "company_documents": [],
+            "company_show_doc_count_to_employees": False,
+            "company_doc_count": {"count": 0, "visible": False},
+            "api_keys": [],
+        }
+
+    def _lookup_user():
+        u = db_ops.get_user_by_email(clean_email)
+        if not u and clean_email.lower() != clean_email:
+            u = db_ops.get_user_by_email(clean_email.lower())
+        return u
+
+    user, is_admin = await asyncio.gather(
+        asyncio.to_thread(_lookup_user),
+        asyncio.to_thread(_is_admin, clean_email),
+    )
+
+    if norm_mode == "company" and not _is_hr_email(clean_email):
+        if not user:
+            domain = _extract_domain(clean_email)
+            if domain:
+                company = await asyncio.to_thread(_get_or_create_company, domain)
+                if company:
+                    did = await asyncio.to_thread(db_ops.get_next_display_id, "company")
+                    user = await asyncio.to_thread(db_ops.create_user, clean_email, did, "company", company["id"])
+        elif user.get("company_id") is None:
+            domain = _extract_domain(clean_email)
+            if domain:
+                company = await asyncio.to_thread(_get_or_create_company, domain)
+                if company:
+                    await asyncio.to_thread(
+                        lambda: get_supabase().table("users").update({"user_type": "company", "company_id": company["id"]}).eq("id", user["id"]).execute()
+                    )
+                    user = await asyncio.to_thread(_lookup_user)
+
+    if not user:
+        local_part = clean_email.split("@", 1)[0].strip() or "User"
+        return {
+            "email": clean_email,
+            "user_id": None,
+            "is_admin": is_admin,
+            "display_name": local_part,
+            "profile_photo": None,
+            "chats": [],
+            "global_documents": [],
+            "chat_documents": {},
+            "company_documents": [],
+            "company_show_doc_count_to_employees": False,
+            "company_doc_count": {"count": 0, "visible": False},
+            "api_keys": [],
+        }
+
+    uid = user["id"]
+    display_name = (user.get("display_name") or "").strip() or (user.get("email") or "").split("@", 1)[0].strip() or "User"
+
+    if norm_mode == "company":
+        is_hr = _is_hr_email(clean_email)
+        comp_id = user.get("company_id")
+
+        def _load_company_bundle():
+            if not comp_id:
+                return [], False, {"count": 0, "visible": False}
+            company = db_ops.get_company_by_id(comp_id)
+            show_count = bool(company.get("show_doc_count_to_employees", 0)) if company else False
+            if is_hr:
+                cdocs = db_ops.get_documents_by_company(comp_id)
+                formatted = [{"id": d["id"], "name": d["name"], "has_preview": bool(d.get("file_path"))} for d in cdocs]
+                return formatted, show_count, {"count": len(formatted), "visible": show_count}
+            cnt = db_ops.count_documents_by_company(comp_id) if show_count else 0
+            return [], show_count, {"count": cnt, "visible": show_count}
+
+        chats_list, comp_bundle = await asyncio.gather(
+            asyncio.to_thread(db_ops.get_chats_by_user_id, uid),
+            asyncio.to_thread(_load_company_bundle),
+        )
+        comp_docs, show_count, comp_count = comp_bundle
+        return {
+            "email": user["email"],
+            "user_id": user.get("display_id"),
+            "is_admin": is_admin,
+            "display_name": display_name,
+            "profile_photo": user.get("profile_photo") or None,
+            "chats": [
+                {"id": c["id"], "name": c["name"], "display_id": c.get("display_id")}
+                for c in chats_list
+            ],
+            "global_documents": [],
+            "chat_documents": {},
+            "company_documents": comp_docs,
+            "company_show_doc_count_to_employees": show_count,
+            "company_doc_count": comp_count,
+            "api_keys": [],
+        }
+
+    # Personal mode: fetch chats, all user documents, and API keys in parallel
+    def _safe_keys():
+        try:
+            keys_out, _ = _safe_list_user_api_keys(user)
+            return keys_out
+        except Exception:
+            return []
+
+    chats_list, all_docs, api_keys = await asyncio.gather(
+        asyncio.to_thread(db_ops.get_chats_by_user_id, uid),
+        asyncio.to_thread(db_ops.get_documents_by_user, uid),
+        asyncio.to_thread(_safe_keys),
+    )
+
+    chat_name_by_id = {c["id"]: c["name"] for c in chats_list}
+    global_docs = []
+    chat_docs_map: dict[str, list] = {c["name"]: [] for c in chats_list}
+
+    for d in all_docs:
+        if d.get("company_id") is not None:
+            continue
+        item = {
+            "id": d["id"],
+            "name": d["name"],
+            "user_id": d.get("display_id"),
+            "has_preview": bool(d.get("file_path")),
+        }
+        cid = d.get("chat_id")
+        if cid is None:
+            global_docs.append(item)
+        else:
+            cname = chat_name_by_id.get(cid)
+            if cname is not None:
+                chat_docs_map.setdefault(cname, []).append(item)
+
+    return {
+        "email": user["email"],
+        "user_id": user.get("display_id"),
+        "is_admin": is_admin,
+        "display_name": display_name,
+        "profile_photo": user.get("profile_photo") or None,
+        "chats": [
+            {"id": c["id"], "name": c["name"], "display_id": c.get("display_id")}
+            for c in chats_list
+        ],
+        "global_documents": global_docs,
+        "chat_documents": chat_docs_map,
+        "company_documents": [],
+        "company_show_doc_count_to_employees": False,
+        "company_doc_count": {"count": 0, "visible": False},
+        "api_keys": api_keys,
     }
 
 
